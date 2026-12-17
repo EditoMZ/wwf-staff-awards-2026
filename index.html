@@ -123,6 +123,29 @@ header{background:#fff;color:#111}
 .btn{letter-spacing:.03em;transition:filter .15s,transform .05s}.btn:hover:not(:disabled){filter:brightness(1.08)}.btn:active:not(:disabled){transform:translateY(1px)}
 .p{box-shadow:none;border:1px solid var(--line)}.p[aria-pressed=true]{border-color:var(--g);box-shadow:inset 3px 0 0 var(--gold)}
 .card,.kpi,.aw,.rv,.ex{box-shadow:none;border:1px solid var(--line)}
+.rs-top{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;margin:10px 0}
+@media(max-width:640px){.rs-top{grid-template-columns:1fr}}
+.rs-donut{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--card);padding:14px;border-radius:2px}
+.rs-donut b{display:block;font:700 24px Montserrat,sans-serif}.rs-donut span{color:var(--mute);font-size:14px}
+.rs-part{border:1px solid var(--line);background:var(--card);padding:14px;border-radius:2px}
+.rs-pr{display:grid;grid-template-columns:minmax(0,1.3fr) 2fr 52px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+.rs-pr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rs-pr small{color:var(--mute);text-align:end;font-variant-numeric:tabular-nums}
+.rs-stk{display:flex;height:10px;background:var(--line)}.rs-stk i{display:block;background:var(--g2)}.rs-stk i.ab,.key.ab{background:#b9b2a0}
+.key{display:inline-block;width:10px;height:10px;background:var(--g2);margin:0 4px 0 8px;vertical-align:-1px}
+.tiewarn{border-left:4px solid #d9480f;background:light-dark(#fff1e8,#3a1d0e);padding:10px 14px;margin:10px 0;font-weight:600}
+.tieok{border-left:4px solid var(--g2);background:var(--card);padding:10px 14px;margin:10px 0;color:var(--mute)}
+.rs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px}
+.rs-card{border:1px solid var(--line);background:var(--card);padding:14px 16px;border-radius:2px}
+.rs-card h3{font-size:16px}.rs-card>.note{margin:4px 0 10px}
+.rs-row{display:grid;grid-template-columns:22px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:5px 0}
+.rs-pl{font-weight:700;color:var(--mute);text-align:center}
+.rs-nm span{font-size:14px}.rs-nm em{font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:#d9480f;padding:1px 6px;margin-left:4px}
+.rs-bar{height:8px;background:var(--line);margin-top:3px}.rs-bar i{display:block;height:100%;background:#9fb5a9}
+.rs-row.w .rs-bar i{background:var(--g2)}.rs-row.w .rs-pl{color:var(--g2)}.rs-row.w .rs-nm span{font-weight:700}
+.rs-row.t .rs-bar i{background:#d9480f}.rs-row.t .rs-pl{color:#d9480f}
+.rs-v{text-align:end;font-variant-numeric:tabular-nums}.rs-v small{color:var(--mute)}
+.tiebox{border:1px solid #d9480f;background:light-dark(#fff1e8,#3a1d0e);padding:8px 10px;font-size:14px;margin-bottom:8px}
+details.rs>summary{font-size:17px}
 </style>
 </head>
 <body>
@@ -218,6 +241,7 @@ header{background:#fff;color:#111}
 <div class="card" style="margin-bottom:12px"><label for="closeAt"><b data-t="closeLabel"></b></label><p class="note" data-t="closeHint"></p><div class="actions" style="margin:8px 0 0"><input id="closeAt" class="search" type="datetime-local" style="margin:0;flex:1;min-width:200px"><button class="btn" id="saveClose" data-t="saveClose"></button></div></div>
 <div class="card"><label for="newCode"><b data-t="codeAdm"></b></label><p class="note" data-t="codeAdmHint"></p><div class="actions" style="margin:8px 0 0"><input id="newCode" class="search" style="margin:0;flex:1;min-width:140px" autocomplete="off"><button class="btn" id="saveCode" data-t="save"></button><button class="btn ghost" id="clearCode" data-t="noCode"></button></div><p class="note" id="codeNow"></p></div>
 <div class="actions"><button class="btn ghost" id="copyRes" data-t="copyRes"></button><button class="btn ghost" id="copyCsv" data-t="copyCsv"></button><span class="note" id="copyMsg"></span></div>
+<details class="rs" open><summary data-t="rTitle"></summary><div id="results"></div></details>
 <details><summary data-t="showBoard"></summary><div class="lb" id="board"></div></details>
 <details><summary data-t="exList"></summary><div id="exs"></div></details>
 <details><summary data-t="notYet"></summary><div class="chips" id="pending"></div></details>

@@ -152,6 +152,26 @@ function confetti(){
   c.innerHTML=Array.from({length:70},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%4]};animation-delay:${Math.random()*1.2}s"></i>`).join("");
   setTimeout(()=>c.innerHTML="",5000);
 }
+function catStats(c){
+  const pl=tally(c.id),abst=ballots.filter(b=>b.votes?.[c.id]=="x").length,valid=pl.reduce((a,p)=>a+p.v,0);
+  let tie=null;const inWin=pl.filter(p=>p.place<=c.win);
+  if(inWin.length>c.win){const last=inWin[inWin.length-1],grp=pl.filter(p=>p.v==last.v);tie={place:last.place,v:last.v,ids:grp.map(p=>p.id),seats:c.win-(last.place-1)}}
+  return {pl,abst,valid,tie}}
+function donut(pct,label){const r=42,C=2*Math.PI*r;return `<svg viewBox="0 0 100 100" width="120" height="120" role="img" aria-label="${esc(label)}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--g2)" stroke-width="12" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="55" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor">${Math.round(pct*100)}%</text></svg>`}
+function renderResults(){
+  const el=$("results");if(!el)return;
+  if(!ballots.length){el.innerHTML=`<p class="note">${esc(t("noVotes"))}</p>`;return}
+  const n=Object.keys(votedMap).length,st=CATS.map(c=>[c,catStats(c)]),ties=st.filter(([,x])=>x.tie);
+  let h=`<div class="rs-top"><div class="rs-donut">${donut(n/STAFF.length,t("kVoted"))}<div><b>${n} / ${STAFF.length}</b><span>${esc(t("rTurnout"))}</span></div></div>`;
+  h+=`<div class="rs-part"><b>${esc(t("rPart"))}</b>`+st.map(([c,x])=>{const tot=x.valid+x.abst||1;return `<div class="rs-pr"><span>${esc(cname(c))}</span><div class="rs-stk"><i style="width:${x.valid/tot*100}%"></i><i class="ab" style="width:${x.abst/tot*100}%"></i></div><small>${x.valid} · ${x.abst}</small></div>`}).join("")+`<p class="note"><span class="key"></span>${esc(t("rValid"))} <span class="key ab"></span>${esc(t("rAbst"))}</p></div></div>`;
+  h+=ties.length?`<div class="tiewarn">⚠ ${esc(t("rTiesN")(ties.length))}</div>`:`<div class="tieok">✓ ${esc(t("rNoTies"))}</div>`;
+  h+=`<div class="rs-grid">`+st.map(([c,x])=>{const max=x.pl[0]?.v||1,show=x.pl.slice(0,8);
+    const rows=show.map(p=>{const w=p.place<=c.win,tied=x.tie&&x.tie.ids.includes(p.id);const pct=x.valid?Math.round(p.v/x.valid*100):0;
+      return `<div class="rs-row ${w&&!tied?"w":""} ${tied?"t":""}"><span class="rs-pl">${p.place}</span><div class="rs-nm"><span>${esc(byId[p.id].n)}${tied?` <em>${esc(t("rTie"))}</em>`:""}</span><div class="rs-bar"><i style="width:${p.v/max*100}%"></i></div></div><span class="rs-v"><b>${p.v}</b> <small>${pct}%</small></span></div>`}).join("");
+    const more=x.pl.length>8?`<p class="note">+${x.pl.length-8} ${esc(t("rMore"))}</p>`:"";
+    const tie=x.tie?`<div class="tiebox">${esc(t("rTieMsg")(x.tie.place,x.tie.v,x.tie.ids.map(i=>byId[i].n),x.tie.seats))}</div>`:"";
+    return `<div class="rs-card"><h3>${esc(cname(c))}</h3><p class="note">${esc(t("winners")(c.win))} · ${x.valid} ${esc(t("rVotesW"))} · ${x.abst} ${esc(t("rAbstW"))}</p>${tie}${rows||`<p class="note">${esc(t("noVotes"))}</p>`}${more}</div>`}).join("")+`</div>`;
+  el.innerHTML=h}
 function computeResults(){return CATS.map(c=>({cat:c.id,winners:tally(c.id).filter(p=>p.place<=c.win).map(p=>p.id)}))}
 function renderAdmin(){
   const n=Object.keys(votedMap).length;
@@ -159,6 +179,7 @@ function renderAdmin(){
   $("pBar").style.width=(n/STAFF.length*100)+"%";
   $("board").innerHTML=ballots.length?CATS.map(c=>{const pl=tally(c.id).slice(0,6),max=pl[0]?.v||1;
     return `<h3>${esc(cname(c))} · ${esc(t("winners")(c.win))}</h3>`+(pl.map(p=>`<div class="row ${p.place<=c.win?"w":""}"><b>${p.place}</b><div><div>${esc(byId[p.id].n)}</div><div class="b" style="width:${p.v/max*100}%"></div></div><span>${esc(t("votes")(p.v))}</span></div>`).join("")||`<p class="note">${esc(t("noVotes"))}</p>`)}).join(""):`<p class="note">${esc(t("noVotes"))}</p>`;
+  renderResults();
   const exs=ballots.filter(b=>b.example);
   $("exs").innerHTML=exs.length?exs.map(b=>`<div class="ex">${esc(b.example)}</div>`).join(""):`<p class="note">${esc(t("none"))}</p>`;
   $("pending").innerHTML=STAFF.filter(s=>!votedMap[s.id]).map(s=>`<span>${esc(s.n)}</span>`).join("");
@@ -204,6 +225,12 @@ const ROCK={pt:[
 "🎤 Mic in hand, panda in the crowd: you're this Christmas's rock star of conservation!",
 "🌴 Palms waving, dolphins leaping: all for you, rock star of conservation!"
 ]};
+Object.assign(T.pt,{rTitle:"Resultados em gráficos (não projectar)",rTurnout:"colaboradores votaram",rPart:"Participação por categoria",rValid:"votos",rAbst:"abstenções",rVotesW:"votos",rAbstW:"abstenções",rMore:"outros com votos",rTie:"empate",rNoTies:"Sem empates nas posições vencedoras.",
+rTiesN:n=>n==1?"Há 1 categoria com empate numa posição vencedora. Veja abaixo.":`Há ${n} categorias com empate numa posição vencedora. Veja abaixo.`,
+rTieMsg:(pl,v,names,seats)=>`Empate no ${pl}.º lugar: ${names.join(", ")} têm ${v} votos cada, para ${seats} ${seats==1?"lugar":"lugares"}. A comissão deve decidir antes da revelação.`});
+Object.assign(T.en,{rTitle:"Results in charts (don't project)",rTurnout:"staff have voted",rPart:"Participation by category",rValid:"votes",rAbst:"abstentions",rVotesW:"votes",rAbstW:"abstentions",rMore:"others with votes",rTie:"tie",rNoTies:"No ties at winning places.",
+rTiesN:n=>n==1?"1 category has a tie at a winning place. See below.":`${n} categories have a tie at a winning place. See below.`,
+rTieMsg:(pl,v,names,seats)=>`Tie for place ${pl}: ${names.join(", ")} have ${v} votes each, for ${seats} ${seats==1?"place":"places"}. The committee must decide before the reveal.`});
 function rockIdx(){let i;try{i=localStorage.getItem("wwf-rock")}catch(e){}
   if(i==null||isNaN(+i)||+i>=ROCK.en.length){i=Math.floor(Math.random()*ROCK.en.length);try{localStorage.setItem("wwf-rock",i)}catch(e){}}return +i}
 function render(){

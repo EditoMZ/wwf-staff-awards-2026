@@ -6,6 +6,13 @@ export async function makeMockApi() {
   const me = "device-" + Math.random().toString(36).slice(2);
   let admin = false;
   const deny = () => { const e = new Error("denied"); e.code = "permission-denied"; throw e; };
+  if (/[?&]demo/.test(location.search)) { // demo data for local preview of results
+    const { STAFF, CATS } = await import("./data.js"); let k = 0;
+    const pick = (arr, i) => arr[Math.floor(Math.pow(((i * 7919 + k++ * 104729) % 1000) / 1000, 2.2) * arr.length)];
+    STAFF.slice(0, 30).forEach((s, i) => { const votes = {}; CATS.forEach(c => { votes[c.id] = i % 9 == 0 ? "x" : pick(c.ids.filter(x => x != s.id), i); });
+      if (i < 4) { votes.c1 = CATS[0].ids[1]; } if (i >= 4 && i < 8) votes.c1 = CATS[0].ids[2];
+      store.ballots["d" + i] = { voter: s.id, votes, example: "" }; store.voted[s.id] = { at: 1 }; });
+  }
   setTimeout(emit, 30);
   return {
     onVoted: f => { L.voted.push(f); }, onState: f => { L.state.push(f); }, onBallots: f => { L.ballots.push(f); emit(); },
