@@ -1,20 +1,52 @@
 rules_version = '2';
 // WWF Moçambique Staff Recognition Awards 2026
-// Antes de publicar: substitua o e-mail abaixo pelos e-mails Google da comissão.
+// Antes de publicar na consola do Firebase:
+//  1. substitua o e-mail abaixo pelos e-mails Google da comissão;
+//  2. substitua PIN_SHA256 pelo SHA-256 (hex, minúsculas) do PIN da comissão.
+// Não publique o hash do PIN real neste repositório público.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAdmin() {
+    function isOwner() {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email in ['comissao@exemplo.org'];
     }
+    function pinOk(pin) {
+      return pin is string && hashing.sha256(pin).toHexString().lower() == 'PIN_SHA256';
+    }
+    function isAdmin() {
+      return isOwner() || (request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+    function deadline() {
+      return exists(/databases/$(database)/documents/config/state)
+          && ('closesAt' in get(/databases/$(database)/documents/config/state).data)
+        ? get(/databases/$(database)/documents/config/state).data.closesAt
+        : timestamp.date(2026, 12, 18) + duration.value(9, 'h'); // 11:00 Maputo (UTC+2)
+    }
     function votingOpen() {
-      return !exists(/databases/$(database)/documents/config/state) || get(/databases/$(database)/documents/config/state).data.phase == 'open';
+      return request.time < deadline()
+        && (!exists(/databases/$(database)/documents/config/state)
+            || get(/databases/$(database)/documents/config/state).data.phase == 'open');
     }
     function codeOk(code) {
       return !exists(/databases/$(database)/documents/config/secret) || get(/databases/$(database)/documents/config/secret).data.code == code;
     }
 
+    // Gestores que entraram com o PIN (um documento por dispositivo).
+    match /admins/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pin', 'at'])
+        && pinOk(request.resource.data.pin);
+    }
+    // Verificação do PIN antes de apagar todos os votos.
+    match /pinchecks/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pin'])
+        && pinOk(request.resource.data.pin);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
     // Estado público da votação (aberta, encerrada, revelação, vencedores revelados).
     match /config/state {
       allow read: if true;

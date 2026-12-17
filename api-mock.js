@@ -11,7 +11,7 @@ export async function makeMockApi() {
     onVoted: f => { L.voted.push(f); }, onState: f => { L.state.push(f); }, onBallots: f => { L.ballots.push(f); emit(); },
     myBallotExists: async () => !!store.ballots[me], nameTaken: async id => !!store.voted[id],
     submit: async (voter, b) => {
-      if (store.ballots[me] || store.voted[voter] || store.state.phase != "open") deny();
+      if (store.ballots[me] || store.voted[voter] || store.state.phase != "open" || Date.now() >= (store.state.closesAt ? +store.state.closesAt : Date.parse("2026-12-18T11:00:00+02:00"))) deny();
       if (store.secret && b.code != store.secret) deny();
       store.ballots[me] = { ...b, at: new Date().toISOString() }; store.voted[voter] = { at: 1 }; emit();
     },
@@ -19,6 +19,7 @@ export async function makeMockApi() {
     setCode: async c => { store.secret = c || null; store.state.codeRequired = !!c; emit(); },
     getCode: async () => store.secret,
     resetAll: async () => { store.voted = {}; store.ballots = {}; Object.assign(store.state, { phase: "open", step: 0, results: [] }); emit(); },
-    isAdminAlready: async () => false, signInAdmin: async () => (admin = true), signOutAdmin: async () => { admin = false; },
+    isAdminAlready: async () => admin, signInAdmin: async () => (admin = true), signOutAdmin: async () => { admin = false; },
+    pinLogin: async p => (admin = p == "teste123"), checkPin: async p => p == "teste123",
   };
 }

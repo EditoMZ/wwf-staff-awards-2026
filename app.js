@@ -71,6 +71,28 @@ noDb:"Couldn't reach the vote server. Check the internet connection and reload t
 let S={tab:"vote",view:"who",ci:0,voter:null,votes:{},example:"",done:false,back:false};
 let api=null,isAdmin=false,secretCode=null;
 let votedMap={},state={phase:"open"},ballots=[],resetArm=false;
+Object.assign(T.pt,{closesIn:"Votação encerra em",closesOn:"18 Dez · 11:00",closedNow:"Votação encerrada",
+pinLabel:"PIN da comissão",pinEnter:"Entrar",orGoogle:"Ou entrar com a conta Google",pinWrong:"PIN incorrecto.",pinForReset:"Introduza o PIN para apagar todos os votos",
+closeLabel:"Hora de encerramento da votação",closeHint:"Hora de Maputo. Depois desta hora o servidor recusa novos votos.",saveClose:"Guardar hora",saved:"Guardado."});
+Object.assign(T.en,{closesIn:"Voting closes in",closesOn:"18 Dec · 11:00",closedNow:"Voting closed",
+pinLabel:"Committee PIN",pinEnter:"Enter",orGoogle:"Or sign in with Google",pinWrong:"Wrong PIN.",pinForReset:"Enter the PIN to delete all votes",
+closeLabel:"Voting closing time",closeHint:"Maputo time. After this time the server refuses new votes.",saveClose:"Save time",saved:"Saved."});
+const DEFAULT_CLOSE=Date.parse("2026-12-18T11:00:00+02:00");
+const toMs=v=>v?(v.toMillis?v.toMillis():v instanceof Date?v.getTime():Date.parse(v)):NaN;
+const closeMs=()=>{const m=toMs(state.closesAt);return isNaN(m)?DEFAULT_CLOSE:m};
+const isClosed=()=>state.phase!="open"||Date.now()>=closeMs();
+const fmtClose=ms=>{const d=new Date(ms);return d.toLocaleString(lang=="pt"?"pt-MZ":"en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Maputo"})};
+let wasClosed=null;
+function tick(){
+  const left=closeMs()-Date.now(),el=$("clock");
+  if(state.phase=="open"&&left>0){
+    const h=Math.floor(left/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);
+    const val=h>0?`${h}h ${String(m).padStart(2,"0")}m`:`${m}:${String(s).padStart(2,"0")}`;
+    el.innerHTML=`<small>${esc(t("closesIn"))}</small><b>${val}</b><small>${esc(fmtClose(closeMs()))}</small>`;
+  }else el.innerHTML=`<b>${esc(t("closedNow"))}</b>`;
+  const c=isClosed();if(wasClosed!==null&&c!==wasClosed)render();wasClosed=c;
+}
+setInterval(tick,1000);
 try{const d=JSON.parse(sessionStorage.getItem("wwf-draft")||"null");if(d)S={...S,...d,tab:"vote"}}catch(e){}
 const saveDraft=()=>{try{sessionStorage.setItem("wwf-draft",JSON.stringify(S))}catch(e){}};
 
@@ -80,7 +102,7 @@ function applyLang(){
   document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);if(typeof v=="string")e.textContent=v});
   document.querySelectorAll("[data-tp]").forEach(e=>e.placeholder=t(e.dataset.tp));
   document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang==lang));
-  render();
+  render();tick();
 }
 function card(s,pressed,disabled,extra){
   return `<button class="p" data-id="${s.id}" aria-pressed="${pressed}" ${disabled?"disabled":""}><span class="av" ${avS(s.id)}>${esc(ini(s.n))}</span><span><b>${esc(s.n)}</b><small>${esc(extra||s.p)}</small></span></button>`;
@@ -148,19 +170,49 @@ function renderAdmin(){
     if(step<NC)a.push(["step",t("revealNext")+cname(CATS[step]),"gold"]);else a.push(["noop",t("allShown"),"ghost"]);
     a.push(["closed",t("backToClosed"),"ghost"]);
   }
-  if(resetArm){a.push(["resetGo",t("resetSure"),"danger"]);a.push(["resetNo",t("cancel"),"ghost"])}
-  else a.push(["resetArm",t("reset"),"ghost"]);
+  if(!resetArm)a.push(["resetArm",t("reset"),"ghost"]);
+  $("resetBox").hidden=!resetArm;
+  if(document.activeElement!==$("closeAt")){const d=new Date(closeMs()+2*3600000);$("closeAt").value=d.toISOString().slice(0,16)}
   $("admActs").innerHTML=a.map(([k,l,c])=>`<button class="btn ${c}" data-act="${k}" ${k=="noop"?"disabled":""}>${esc(l)}</button>`).join("");
 }
 const VIEWS=["vWho","vCat","vEx","vReview","vDone","vClosed","vReveal","vAdmin"];
 function show(id){VIEWS.forEach(v=>$(v).hidden=v!=id)}
+const ROCK={pt:[
+"🎸 Oficialmente, és uma estrela rock da conservação! Só por fazeres parte disto, já mereces um aplauso de pé.",
+"🐼 O panda acabou de te fazer uma vénia. Estrela rock da conservação confirmada!",
+"🐋 Até as baleias de Inhambane estão a cantar o teu nome. És uma estrela rock da conservação!",
+"🌊 Ondas de aplausos desde o Bazaruto até ao Niassa: és uma estrela rock da conservação!",
+"🐢 Uma tartaruga marinha acabou de pedir o teu autógrafo. Estrela rock da conservação, sem dúvida!",
+"🌳 O embondeiro mais antigo de Moçambique ficou orgulhoso de ti. És uma estrela rock da conservação!",
+"🦏 Notícia de última hora: os rinocerontes formaram um clube de fãs em tua honra. Estrela rock da conservação!",
+"⛵ Hoje o dhow navega com o teu nome na vela. Só por estares aqui, já és uma estrela rock da conservação!",
+"🐘 Os elefantes de Maputo nunca esquecem, e não vão esquecer esta estrela rock da conservação!",
+"🦀 Os caranguejos do mangal estão a dançar de lado em tua honra. És uma estrela rock da conservação!",
+"🎤 Microfone na mão, panda na plateia: és a estrela rock da conservação deste Natal!",
+"🌴 Palmeiras a acenar, golfinhos a saltar: tudo para ti, estrela rock da conservação!"
+],en:[
+"🎸 You're officially a rock star of conservation! Just being part of this earns you a standing ovation.",
+"🐼 The panda just took a bow to you. Conservation rock star confirmed!",
+"🐋 Even the whales of Inhambane are singing your name. You're a rock star of conservation!",
+"🌊 Waves of applause from Bazaruto to Niassa: you're a rock star of conservation!",
+"🐢 A sea turtle just asked for your autograph. Conservation rock star, no doubt!",
+"🌳 Mozambique's oldest baobab is proud of you. You're a rock star of conservation!",
+"🦏 Breaking news: the rhinos have started a fan club in your honour. Conservation rock star!",
+"⛵ Today the dhow sails with your name on its sail. Just by being here, you're a rock star of conservation!",
+"🐘 Maputo's elephants never forget, and they won't forget this conservation rock star!",
+"🦀 The mangrove crabs are dancing sideways in your honour. You're a rock star of conservation!",
+"🎤 Mic in hand, panda in the crowd: you're this Christmas's rock star of conservation!",
+"🌴 Palms waving, dolphins leaping: all for you, rock star of conservation!"
+]};
+function rockIdx(){let i;try{i=localStorage.getItem("wwf-rock")}catch(e){}
+  if(i==null||isNaN(+i)||+i>=ROCK.en.length){i=Math.floor(Math.random()*ROCK.en.length);try{localStorage.setItem("wwf-rock",i)}catch(e){}}return +i}
 function render(){
   $("adminTab").hidden=!isAdmin;$("adminTab").setAttribute("aria-pressed",S.tab=="admin");
   $("adminLogin").textContent=isAdmin?t("adminOut"):t("adminLogin");
   if(S.tab=="admin"&&isAdmin){show("vAdmin");renderAdmin();return}
   if(state.phase=="revealed"){show("vReveal");renderReveal();return}
-  if(S.done){show("vDone");return}
-  if(state.phase=="closed"){show("vClosed");return}
+  if(S.done){document.getElementById("rock").textContent=ROCK[lang=="en"?"en":"pt"][rockIdx()];show("vDone");return}
+  if(isClosed()){show("vClosed");return}
   if(S.view=="cat"){show("vCat");renderCat()}
   else if(S.view=="ex"){show("vEx");steps("st3",NC+1)}
   else if(S.view=="review"){show("vReview");renderReview()}
@@ -186,11 +238,12 @@ $("submit").onclick=async()=>{
   if(!api){fail(t("noDb"));return}
   const btn=$("submit");btn.disabled=true;$("err").hidden=true;
   try{
+    if(isClosed()){fail(t("closedTitle"));render();return}
     if(await api.myBallotExists()){fail(t("errAcct"));return}
     const votes={};CATS.forEach(c=>{const v=S.votes[c.id];votes[c.id]=v&&v!=S.voter?v:"x"});
     await api.submit(S.voter,{voter:S.voter,votes,example:(S.example||"").trim().slice(0,800),code:state.codeRequired?$("code").value.trim():""});
     try{localStorage.setItem("wwf-voted",S.voter);sessionStorage.removeItem("wwf-draft")}catch(e){}
-    S.done=true;confetti();render();scrollTo(0,0);
+    try{localStorage.removeItem("wwf-rock")}catch(e){}S.done=true;confetti();render();scrollTo(0,0);
   }catch(e){
     if(e?.code=="permission-denied"){
       if(await api.nameTaken(S.voter).catch(()=>false))fail(t("errTaken"));
@@ -208,31 +261,37 @@ $("admActs").onclick=async e=>{
   if(k=="open")return setState({phase:"open"});
   if(k=="reveal")return setState({phase:"revealed",step:0,results:computeResults()});
   if(k=="step"){await setState({step:Math.min(NC,(state.step|0)+1)});confetti();return}
-  if(k=="resetArm"){resetArm=true;return renderAdmin()}
-  if(k=="resetNo"){resetArm=false;return renderAdmin()}
-  if(k=="resetGo"){resetArm=false;try{await api.resetAll()}catch(err){admFail()}}
+  if(k=="resetArm"){resetArm=true;renderAdmin();$("resetPin").focus();return}
 };
+$("resetNo").onclick=()=>{resetArm=false;$("resetPin").value="";renderAdmin()};
+$("resetGo").onclick=async()=>{
+  $("admErr").hidden=true;const pin=$("resetPin").value;
+  try{if(!(await api.checkPin(pin))){$("admErr").textContent=t("pinWrong");$("admErr").hidden=false;return}
+    await api.resetAll();resetArm=false;$("resetPin").value="";renderAdmin()}catch(e){admFail()}
+};
+$("saveClose").onclick=async()=>{const v=$("closeAt").value;if(!v)return;const ms=Date.parse(v+":00+02:00");if(isNaN(ms))return;
+  try{await api.setState({closesAt:new Date(ms)});$("copyMsg").textContent=t("saved")}catch(e){admFail()}};
 $("saveCode").onclick=async()=>{const c=$("newCode").value.trim();if(!c)return;try{await api.setCode(c);secretCode=c;$("newCode").value="";renderAdmin()}catch(e){admFail()}};
 $("clearCode").onclick=async()=>{try{await api.setCode(null);secretCode=null;renderAdmin()}catch(e){admFail()}};
 async function copy(text){try{await navigator.clipboard.writeText(text);$("copyMsg").textContent=t("copied")}catch(e){$("copyMsg").textContent=t("copyFail")}}
 $("copyRes").onclick=()=>copy(CATS.map(c=>{const pl=tally(c.id);return `${c.en} / ${c.pt} (${c.win})\n`+(pl.map(p=>`${p.place}. ${byId[p.id].n} - ${p.v}`).join("\n")||"-")}).join("\n\n"));
 $("copyCsv").onclick=()=>{const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
   copy([["Voter",...CATS.map(c=>c.en),"Example","Time"].map(q).join(","),...ballots.map(b=>[byId[b.voter]?.n||b.voter,...CATS.map(c=>{const v=b.votes?.[c.id];return v=="x"?"Abstain":byId[v]?.n||""}),b.example,b.at].map(q).join(","))].join("\n"))};
+async function becameAdmin(){isAdmin=true;S.tab="admin";$("pinBox").hidden=true;$("pin").value="";
+  api.onBallots(b=>{ballots=b;render()});secretCode=await api.getCode().catch(()=>null);render();scrollTo(0,0)}
 $("adminLogin").onclick=async()=>{
   $("adminMsg").textContent="";
   if(isAdmin){await api.signOutAdmin();isAdmin=false;S.tab="vote";ballots=[];render();return}
-  try{
-    const ok=await api.signInAdmin();
-    if(!ok){$("adminMsg").textContent=t("adminNo");return}
-    isAdmin=true;S.tab="admin";
-    api.onBallots(b=>{ballots=b;render()});
-    secretCode=await api.getCode().catch(()=>null);
-    render();scrollTo(0,0);
-  }catch(e){$("adminMsg").textContent=t("adminNo")}
+  $("pinBox").hidden=!$("pinBox").hidden;if(!$("pinBox").hidden)$("pin").focus();
 };
+$("pinGo").onclick=async()=>{$("adminMsg").textContent="";
+  try{if(await api.pinLogin($("pin").value))return becameAdmin();$("adminMsg").textContent=t("pinWrong")}catch(e){$("adminMsg").textContent=t("pinWrong")}};
+$("pin").onkeydown=e=>{if(e.key=="Enter")$("pinGo").click()};
+$("googleGo").onclick=async()=>{$("adminMsg").textContent="";
+  try{if(await api.signInAdmin())return becameAdmin();$("adminMsg").textContent=t("adminNo")}catch(e){$("adminMsg").textContent=t("adminNo")}};
 
 $("example").value=S.example||"";
-applyLang();
+applyLang();tick();
 (async()=>{
   const st=$("status");st.textContent=t("offline");
   try{api=await makeApi()}catch(e){st.textContent=e?.message=="config"?t("needConfig"):t("noDb");return}
@@ -243,7 +302,7 @@ applyLang();
     render()});
   let first=true;
   api.onState(s=>{ok();const prev=state.step|0;state=s||{phase:"open"};const st2=state.step|0;
-    render();if(state.phase=="revealed"&&st2>prev&&!first){confetti();$("aw"+(st2-1))?.scrollIntoView({behavior:"smooth",block:"center"})}first=false});
+    tick();render();if(state.phase=="revealed"&&st2>prev&&!first){confetti();$("aw"+(st2-1))?.scrollIntoView({behavior:"smooth",block:"center"})}first=false});
   if(await api.isAdminAlready()){isAdmin=true;api.onBallots(b=>{ballots=b;render()});secretCode=await api.getCode().catch(()=>null);render()}
 })();
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});

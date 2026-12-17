@@ -45,13 +45,30 @@ export async function makeFirebaseApi(config) {
       }
       await setDoc(stateRef, { phase: "open", step: 0, results: [] }, { merge: true });
     },
-    isAdminAlready: async () => !auth.currentUser.isAnonymous && await canReadBallots(),
+    isAdminAlready: async () => await canReadBallots(),
+    pinLogin: async pin => {
+      const ref = doc(db, "admins", uid());
+      if (!(await getDoc(ref)).exists()) {
+        try { await setDoc(ref, { pin: String(pin), at: serverTimestamp() }); } catch (e) { return false; }
+      }
+      return await canReadBallots();
+    },
+    checkPin: async pin => {
+      const ref = doc(db, "pinchecks", uid());
+      try { await setDoc(ref, { pin: String(pin) }); } catch (e) { return false; }
+      await deleteDoc(ref).catch(() => {});
+      return true;
+    },
     signInAdmin: async () => {
       await signInWithPopup(auth, new GoogleAuthProvider());
       if (await canReadBallots()) return true;
       await signOut(auth); await signInAnonymously(auth); return false;
     },
-    signOutAdmin: async () => { offBallots?.(); offBallots = null; await signOut(auth); await signInAnonymously(auth); },
+    signOutAdmin: async () => {
+      offBallots?.(); offBallots = null;
+      if (auth.currentUser.isAnonymous) { await deleteDoc(doc(db, "admins", uid())).catch(() => {}); return; }
+      await signOut(auth); await signInAnonymously(auth);
+    },
   };
   return api;
 }

@@ -22,13 +22,19 @@ h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;line-height:1.08;margin:0}
 button{font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 header{background:var(--g);color:#fff}
-.scene{position:relative;height:clamp(170px,32vw,300px);overflow:hidden}
-.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.top{position:absolute;top:10px;right:0;left:0;display:flex;gap:8px;justify-content:flex-end;max-width:1000px;margin:auto;padding:0 16px}
+.scene{position:relative;height:clamp(190px,34vw,320px);overflow:hidden;background:#2b4a5a}
+.scene .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+.scene .shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),transparent 35%,transparent 65%,rgba(13,59,44,.9))}
+.credit{position:absolute;right:10px;bottom:6px;font-size:11px;color:rgba(255,255,255,.8);text-decoration:none}
+.clock{background:rgba(13,59,44,.8);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:99px;padding:6px 14px;font-size:14px;line-height:1.25;min-height:40px;display:flex;flex-direction:column;justify-content:center}
+.clock b{font:800 16px Montserrat,sans-serif;color:var(--gold);font-variant-numeric:tabular-nums}
+.clock small{font-size:11px;color:#cfe3d8}
+.logo{flex:none;background:#fff;border-radius:10px;padding:6px;display:block;line-height:0}
+.logo img{width:46px;height:auto}
+.top{position:absolute;top:10px;right:0;left:0;display:flex;gap:8px;align-items:flex-start;max-width:1000px;margin:auto;padding:0 16px}
 .pill{border:1px solid rgba(255,255,255,.5);background:rgba(13,59,44,.55);backdrop-filter:blur(4px);color:#fff;border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px}
 .pill[aria-pressed=true]{background:var(--gold);color:#1b1400;border-color:var(--gold);font-weight:700}
 .hd{max-width:1000px;margin:auto;padding:14px 16px 20px;display:flex;gap:16px;align-items:center}
-.hd img{width:52px;height:auto;flex:none}
 .hd h1{font-size:clamp(24px,5.4vw,40px);font-weight:800}
 .hd p{margin:4px 0 0;color:#cfe3d8;font-size:15px}
 .gold{color:var(--gold)}
@@ -107,50 +113,18 @@ details{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}summary
 @keyframes drop{to{transform:translateY(110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.confetti{display:none}*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
+.rock{font-size:1.15rem;font-weight:700;line-height:1.45;max-width:30em;margin:14px auto 16px;padding:14px 16px;border-radius:14px;background:#fff7e0;color:#3b2a00}
 </style>
 </head>
 <body>
 <header>
 <div class="scene">
-<svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mozambique: savanna with a baobab and farmers, mangroves on the shore and a dhow and fishers at sea">
-<defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dc9a"/><stop offset=".6" stop-color="#f3aa5e"/><stop offset="1" stop-color="#e8875e"/></linearGradient>
-<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f97a3"/><stop offset="1" stop-color="#0d4f5c"/></linearGradient>
-<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d3b2c" stop-opacity="0"/><stop offset="1" stop-color="#0d3b2c"/></linearGradient>
-</defs>
-<rect width="1200" height="400" fill="url(#sky)"/>
-<circle cx="830" cy="232" r="74" fill="#fff4d6" opacity=".92"/>
-<path d="M0 262 L90 214 L170 238 L280 168 L360 210 L430 190 L540 246 L640 268 L640 400 L0 400Z" fill="#9aa57a" opacity=".75"/>
-<path d="M0 292 C140 246 300 262 440 276 C540 286 610 296 680 306 L680 400 L0 400Z" fill="#4a7148"/>
-<rect x="560" y="292" width="640" height="108" fill="url(#sea)"/>
-<g stroke="#ffe3a3" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M790 302h80M770 314h120M800 326h60M780 340h100"/></g>
-<path d="M0 312 C200 292 420 302 560 314 C640 320 690 344 716 400 L0 400Z" fill="#2b5537"/>
-<g stroke="#3e744a" stroke-width="5" fill="none" stroke-linecap="round"><path d="M40 352 Q200 338 380 350"/><path d="M30 370 Q200 356 400 368"/><path d="M24 388 Q200 374 420 386"/></g>
-<g fill="#1d3626">
-<path d="M276 320 C282 286 280 256 288 226 L312 226 C320 256 318 286 324 320Z"/>
-<path d="M118 314 L122 272 L128 272 L130 314Z"/><ellipse cx="126" cy="268" rx="48" ry="11"/>
-<circle cx="268" cy="196" r="9"/><circle cx="248" cy="204" r="8"/><circle cx="300" cy="186" r="9"/><circle cx="334" cy="196" r="9"/><circle cx="354" cy="204" r="8"/><circle cx="284" cy="190" r="7"/><circle cx="318" cy="190" r="7"/>
-<circle cx="430" cy="286" r="6"/><ellipse cx="430" cy="277" rx="11" ry="5"/><path d="M423 294 L437 294 L442 322 L418 322Z"/>
-<circle cx="470" cy="292" r="5"/><path d="M465 299 L476 299 L479 324 L462 324Z"/>
-</g>
-<path d="M476 304 L492 296" stroke="#1d3626" stroke-width="3"/>
-<g stroke="#1d3626" stroke-width="8" stroke-linecap="round" fill="none"><path d="M292 228 L268 198M292 228 L250 205M300 226 L300 188M308 228 L334 198M308 228 L354 205M296 228 L284 192M304 228 L318 192"/></g>
-<g fill="#1e4a33"><ellipse cx="590" cy="300" rx="30" ry="15"/><ellipse cx="634" cy="306" rx="28" ry="14"/><ellipse cx="676" cy="314" rx="26" ry="13"/></g>
-<g stroke="#1e4a33" stroke-width="3" fill="none"><path d="M576 308 q4 14 -6 22M590 310 v20M604 308 q-4 14 6 22M622 314 q4 12 -6 20M640 316 q-2 12 8 20M664 322 q4 12 -6 18M684 322 q-2 12 8 18"/></g>
-<g stroke="#fff" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M720 352 q15 -6 30 0 t30 0"/><path d="M900 372 q15 -6 30 0 t30 0"/><path d="M1040 340 q15 -6 30 0 t30 0"/><path d="M760 386 q15 -6 30 0 t30 0"/></g>
-<path d="M880 334 Q935 352 992 334 L980 346 Q935 358 892 346Z" fill="#5a3a22"/>
-<path d="M936 334 L931 246" stroke="#3a2614" stroke-width="3"/>
-<path d="M882 276 Q962 238 1006 248 L940 330Z" fill="#fbf2df"/>
-<path d="M878 280 L1010 244" stroke="#3a2614" stroke-width="3"/>
-<path d="M1052 364 Q1082 372 1114 364 L1106 371 Q1082 378 1060 371Z" fill="#3b2a1a"/>
-<circle cx="1080" cy="340" r="5" fill="#2a1d12"/><path d="M1076 346 L1085 346 L1087 364 L1074 364Z" fill="#2a1d12"/><path d="M1086 350 L1112 322" stroke="#2a1d12" stroke-width="2.5"/>
-<path d="M1146 344 C1140 326 1126 318 1114 320 C1128 324 1138 334 1142 352 Z M1150 344 C1156 326 1170 318 1182 320 C1168 324 1158 334 1154 352Z" fill="#14343b"/>
-<g stroke="#4b3b2b" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M640 120 q8 -8 16 0 q8 -8 16 0"/><path d="M690 96 q6 -6 12 0 q6 -6 12 0"/><path d="M600 150 q6 -6 12 0 q6 -6 12 0"/></g>
-<rect y="330" width="1200" height="70" fill="url(#fade)"/>
-</svg>
-<div class="top"><button class="pill" data-lang="pt" aria-pressed="true">PT</button><button class="pill" data-lang="en" aria-pressed="false">EN</button><button class="pill" id="adminTab" hidden aria-pressed="false" data-t="admin">Comissão</button></div>
+<img class="photo" onerror="this.style.visibility='hidden'" alt="Dhow de pesca ao pôr do sol na praia de Vilankulo, Inhambane" src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Vilanculos_Boat.jpg/1920px-Vilanculos_Boat.jpg" srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Vilanculos_Boat.jpg/960px-Vilanculos_Boat.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Vilanculos_Boat.jpg/1920px-Vilanculos_Boat.jpg 1920w" sizes="100vw" fetchpriority="high">
+<div class="shade"></div>
+<a class="credit" href="https://commons.wikimedia.org/wiki/File:Vilanculos_Boat.jpg" target="_blank" rel="noopener">Foto: Tom Corser · CC BY-SA 3.0</a>
+<div class="top"><span class="clock" id="clock" role="timer" aria-live="off"></span><span style="flex:1"></span><button class="pill" data-lang="pt" aria-pressed="true">PT</button><button class="pill" data-lang="en" aria-pressed="false">EN</button><button class="pill" id="adminTab" hidden aria-pressed="false" data-t="admin">Comissão</button></div>
 </div>
-<div class="hd"><img alt="WWF" src="icons/logo-white.png">
+<div class="hd"><span class="logo"><img alt="WWF" src="icons/logo.png" width="171" height="240"></span>
 <div><h1>Staff Recognition Awards <span class="gold">2026</span></h1><p data-t="tag">WWF Moçambique · Votação para o reconhecimento dos colaboradores</p></div></div>
 </header>
 <main>
@@ -203,6 +177,7 @@ details{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}summary
 <section id="vDone" hidden class="center">
 <div class="hero">✓</div>
 <h2 data-t="thanks"></h2>
+<p class="rock" id="rock"></p>
 <p class="sub" style="margin:auto" data-t="thanksSub"></p>
 </section>
 
@@ -223,14 +198,18 @@ details{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}summary
 <div class="kpis"><div class="kpi"><b id="kVoted">0</b><span data-t="kVoted"></span></div><div class="kpi"><b id="kLeft">0</b><span data-t="kLeft"></span></div><div class="kpi"><b id="kPhase">–</b><span data-t="kPhase"></span></div></div>
 <div class="prog"><i id="pBar" style="width:0"></i></div>
 <div class="actions" id="admActs"></div>
+<div class="card" id="resetBox" hidden style="margin-bottom:12px"><label for="resetPin"><b data-t="pinForReset"></b></label><div class="actions" style="margin:8px 0 0"><input id="resetPin" class="search" type="password" autocomplete="off" style="margin:0;flex:1;min-width:140px"><button class="btn danger" id="resetGo" data-t="resetSure"></button><button class="btn ghost" id="resetNo" data-t="cancel"></button></div></div>
 <div id="admErr" class="msg" hidden></div>
+<div class="card" style="margin-bottom:12px"><label for="closeAt"><b data-t="closeLabel"></b></label><p class="note" data-t="closeHint"></p><div class="actions" style="margin:8px 0 0"><input id="closeAt" class="search" type="datetime-local" style="margin:0;flex:1;min-width:200px"><button class="btn" id="saveClose" data-t="saveClose"></button></div></div>
 <div class="card"><label for="newCode"><b data-t="codeAdm"></b></label><p class="note" data-t="codeAdmHint"></p><div class="actions" style="margin:8px 0 0"><input id="newCode" class="search" style="margin:0;flex:1;min-width:140px" autocomplete="off"><button class="btn" id="saveCode" data-t="save"></button><button class="btn ghost" id="clearCode" data-t="noCode"></button></div><p class="note" id="codeNow"></p></div>
 <div class="actions"><button class="btn ghost" id="copyRes" data-t="copyRes"></button><button class="btn ghost" id="copyCsv" data-t="copyCsv"></button><span class="note" id="copyMsg"></span></div>
 <details><summary data-t="showBoard"></summary><div class="lb" id="board"></div></details>
 <details><summary data-t="exList"></summary><div id="exs"></div></details>
 <details><summary data-t="notYet"></summary><div class="chips" id="pending"></div></details>
 </section>
-<footer style="text-align:center;padding:10px 0 30px"><button class="btn ghost" id="adminLogin" data-t="adminLogin"></button><span class="note" id="adminMsg" style="display:block;margin-top:6px"></span></footer>
+<footer style="text-align:center;padding:10px 0 30px"><button class="btn ghost" id="adminLogin" data-t="adminLogin"></button>
+<div id="pinBox" class="card" hidden style="max-width:420px;margin:12px auto 0;text-align:start"><label for="pin"><b data-t="pinLabel"></b></label><div class="actions" style="margin:8px 0 0"><input id="pin" class="search" type="password" autocomplete="off" style="margin:0;flex:1;min-width:140px"><button class="btn" id="pinGo" data-t="pinEnter"></button></div><button class="btn ghost" id="googleGo" data-t="orGoogle" style="width:100%"></button></div>
+<span class="note" id="adminMsg" style="display:block;margin-top:6px"></span></footer>
 </main>
 <div class="confetti" id="conf"></div>
 
