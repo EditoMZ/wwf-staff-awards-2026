@@ -1,5 +1,5 @@
 // App shell cache. Votes always go to the server; only the page itself works offline.
-const CACHE = "wwf-awards-v2";
+const CACHE = "wwf-awards-v3";
 const SHELL = ["./", "index.html", "app.js", "data.js", "config.js", "api-firebase.js", "manifest.webmanifest",
   "icons/logo.png", "icons/icon-192.png", "vendor/firebase-app.js", "vendor/firebase-auth.js", "vendor/firebase-firestore.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
