@@ -248,9 +248,24 @@ document.addEventListener("click",async ev=>{
   if(b.dataset.tieSave){const cid=b.dataset.tieSave;try{await api.setTie(cid,tieSel[cid]||[]);delete tieSel[cid]}catch(e){admFail()}return}
   const cid=b.dataset.tie,id=b.dataset.id,x=catStats(CATS.find(c=>c.id==cid));if(!x.tie)return;
   let sel=tieSel[cid]||[];sel=sel.includes(id)?sel.filter(i=>i!=id):(x.tie.seats==1?[id]:sel.concat(id).slice(-x.tie.seats));tieSel[cid]=sel;renderResults()});
+Object.assign(T.pt,{catsTitle:"Categorias do prémio",catsSee:"Ver as 8 categorias deste prémio",catsDone:(n,t)=>`${n} de ${t} categorias respondidas`});
+Object.assign(T.en,{catsTitle:"Award categories",catsSee:"See the 8 categories of this award",catsDone:(n,t)=>`${n} of ${t} categories answered`});
 function rockIdx(){let i;try{i=localStorage.getItem("wwf-rock")}catch(e){}
   if(i==null||isNaN(+i)||+i>=ROCK.en.length){i=Math.floor(Math.random()*ROCK.en.length);try{localStorage.setItem("wwf-rock",i)}catch(e){}}return +i}
+function renderSide(on){
+  const m=document.querySelector("main");m.classList.toggle("has-side",on);$("side").hidden=!on;if(!on)return;
+  const first=CATS.findIndex(c=>!S.votes[c.id]),lim=first<0?NC-1:first,inCat=S.view=="cat";
+  const st=i=>{const c=CATS[i];return inCat&&i==S.ci?"cur":S.votes[c.id]?"done":""};
+  const can=i=>!!S.voter&&S.view!="who"&&i<=lim;
+  const sub=c=>{const v=S.votes[c.id];return v?(v=="x"?t("abst"):byId[v].n):t("winners")(c.win)};
+  const nd=CATS.filter(c=>S.votes[c.id]).length;
+  $("side").innerHTML=`<h3>${esc(t("catsTitle"))}</h3><ol>`+CATS.map((c,i)=>`<li><button class="sc ${st(i)}" data-goto="${i}" ${can(i)?"":"disabled"} ${st(i)=="cur"?'aria-current="step"':""}><i>${st(i)=="done"?"✓":i+1}</i><span><b>${esc(cname(c))}</b><small>${esc(sub(c))}</small></span></button></li>`).join("")+`</ol><p class="note">${esc(t("catsDone")(nd,NC))}</p>`;
+  $("mcats").innerHTML=CATS.map((c,i)=>`<button class="mc ${st(i)}" data-goto="${i}" ${can(i)?"":"disabled"} aria-label="${esc(cname(c))}">${st(i)=="done"?"✓":i+1}</button>`).join("");
+  $("mlist").innerHTML=CATS.map(c=>`<li>${esc(cname(c))} <small>· ${esc(t("winners")(c.win))}</small></li>`).join("");
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(!b||b.disabled)return;S.ci=+b.dataset.goto;S.view="cat";$("qCat").value="";saveDraft();render();scrollTo(0,0)});
 function render(){
+  const voting=!(S.tab=="admin"&&isAdmin)&&state.phase!="revealed"&&!S.done&&!isClosed();renderSide(voting);
   $("adminTab").hidden=!isAdmin;$("adminTab").setAttribute("aria-pressed",S.tab=="admin");
   $("adminLogin").textContent=isAdmin?t("adminOut"):t("adminLogin");
   if(S.tab=="admin"&&isAdmin){show("vAdmin");renderAdmin();return}
