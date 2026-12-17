@@ -11,7 +11,7 @@ export async function makeFirebaseApi(config) {
   await new Promise(r => { const off = onAuthStateChanged(auth, () => { off(); r(); }); });
   if (!auth.currentUser) await signInAnonymously(auth);
   const uid = () => auth.currentUser.uid;
-  const stateRef = doc(db, "config", "state"), secretRef = doc(db, "config", "secret");
+  const stateRef = doc(db, "config", "state"), secretRef = doc(db, "config", "secret"), tiesRef = doc(db, "config", "ties");
   const iso = v => v && v.toDate ? v.toDate().toISOString() : (v || "");
   let offBallots = null;
   async function canReadBallots() {
@@ -34,10 +34,13 @@ export async function makeFirebaseApi(config) {
       if (c) await setDoc(secretRef, { code: c }); else await deleteDoc(secretRef);
       await setDoc(stateRef, { codeRequired: !!c }, { merge: true });
     },
+    onTies: f => onSnapshot(tiesRef, s => f(s.exists() ? s.data() : {}), () => f({})),
+    setTie: (cid, ids) => setDoc(tiesRef, { [cid]: ids || [] }, { merge: true }),
     getCode: async () => { const s = await getDoc(secretRef); return s.exists() ? s.data().code : null; },
     resetAll: async () => {
       const [bs, vs] = await Promise.all([getDocs(collection(db, "ballots")), getDocs(collection(db, "voted"))]);
       const all = [...bs.docs, ...vs.docs];
+      await deleteDoc(tiesRef).catch(() => {});
       for (let i = 0; i < all.length; i += 400) {
         const batch = writeBatch(db);
         all.slice(i, i + 400).forEach(d => batch.delete(d.ref));

@@ -56,6 +56,10 @@ service cloud.firestore {
     match /config/secret {
       allow read, write: if isAdmin();
     }
+    // Decisões da comissão em caso de empate: só a comissão.
+    match /config/ties {
+      allow read, write: if isAdmin();
+    }
     // Um boletim por telemóvel; só a comissão lê todos.
     match /ballots/{uid} {
       allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);

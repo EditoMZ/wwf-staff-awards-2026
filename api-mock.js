@@ -24,8 +24,10 @@ export async function makeMockApi() {
     },
     setState: async p => { Object.assign(store.state, p); emit(); },
     setCode: async c => { store.secret = c || null; store.state.codeRequired = !!c; emit(); },
+    onTies: f => { L.ties = L.ties || []; L.ties.push(f); f({ ...(store.ties || {}) }); },
+    setTie: async (cid, ids) => { store.ties = { ...(store.ties || {}), [cid]: ids || [] }; (L.ties || []).forEach(f => f({ ...store.ties })); },
     getCode: async () => store.secret,
-    resetAll: async () => { store.voted = {}; store.ballots = {}; Object.assign(store.state, { phase: "open", step: 0, results: [] }); emit(); },
+    resetAll: async () => { store.voted = {}; store.ballots = {}; store.ties = {}; (L.ties || []).forEach(f => f({})); Object.assign(store.state, { phase: "open", step: 0, results: [] }); emit(); },
     isAdminAlready: async () => admin, signInAdmin: async () => (admin = true), signOutAdmin: async () => { admin = false; },
     pinLogin: async p => (admin = p == "teste123"), checkPin: async p => p == "teste123",
   };

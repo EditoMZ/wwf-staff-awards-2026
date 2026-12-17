@@ -69,7 +69,7 @@ errAcct:"This phone has already sent a vote. Everyone votes once, on their own p
 noDb:"Couldn't reach the vote server. Check the internet connection and reload the page.",needConfig:"The app isn't connected to its database yet (config.js is missing)."});
 
 let S={tab:"vote",view:"who",ci:0,voter:null,votes:{},example:"",done:false,back:false};
-let api=null,isAdmin=false,secretCode=null;
+let api=null,isAdmin=false,secretCode=null,ties={},tieSel={};
 let votedMap={},state={phase:"open"},ballots=[],resetArm=false;
 Object.assign(T.pt,{closesIn:"Votação encerra em",closesOn:"18 Dez · 11:00",closedNow:"Votação encerrada",
 pinLabel:"PIN da comissão",pinEnter:"Entrar",orGoogle:"Ou entrar com a conta Google",pinWrong:"PIN incorrecto.",pinForReset:"Introduza o PIN para apagar todos os votos",
@@ -156,23 +156,32 @@ function catStats(c){
   const pl=tally(c.id),abst=ballots.filter(b=>b.votes?.[c.id]=="x").length,valid=pl.reduce((a,p)=>a+p.v,0);
   let tie=null;const inWin=pl.filter(p=>p.place<=c.win);
   if(inWin.length>c.win){const last=inWin[inWin.length-1],grp=pl.filter(p=>p.v==last.v);tie={place:last.place,v:last.v,ids:grp.map(p=>p.id),seats:c.win-(last.place-1)}}
+  if(tie){const d=ties[c.id];if(Array.isArray(d)&&d.length==tie.seats&&d.every(i=>tie.ids.includes(i)))tie.chosen=d}
   return {pl,abst,valid,tie}}
+function winnersOf(c){const x=catStats(c);if(x.tie&&x.tie.chosen)return x.pl.filter(p=>p.place<x.tie.place).map(p=>p.id).concat(x.tie.chosen);return x.pl.filter(p=>p.place<=c.win).map(p=>p.id)}
+const openTies=()=>CATS.filter(c=>{const x=catStats(c);return x.tie&&!x.tie.chosen});
 function donut(pct,label){const r=42,C=2*Math.PI*r;return `<svg viewBox="0 0 100 100" width="120" height="120" role="img" aria-label="${esc(label)}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--g2)" stroke-width="12" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="55" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor">${Math.round(pct*100)}%</text></svg>`}
+function tieBox(c,tie){
+  if(tie.chosen)return `<div class="tiebox ok">${esc(t("rChosen")(tie.place,tie.chosen.map(i=>byId[i].n)))} <button class="btn ghost sm" data-tie-edit="${c.id}">${esc(t("rChange"))}</button></div>`;
+  const sel=tieSel[c.id]||[];
+  return `<div class="tiebox">${esc(t("rTieMsg")(tie.place,tie.v,tie.ids.map(i=>byId[i].n),tie.seats))}<p class="note" style="margin:8px 0 6px">${esc(t("rPick")(tie.seats))}</p><div class="tiepick">`+
+    tie.ids.map(i=>`<button class="tp" data-tie="${c.id}" data-id="${i}" aria-pressed="${sel.includes(i)}">${esc(byId[i].n)}</button>`).join("")+
+    `</div><button class="btn sm" data-tie-save="${c.id}" ${sel.length==tie.seats?"":"disabled"}>${esc(t("rConfirm"))}</button></div>`}
 function renderResults(){
   const el=$("results");if(!el)return;
   if(!ballots.length){el.innerHTML=`<p class="note">${esc(t("noVotes"))}</p>`;return}
-  const n=Object.keys(votedMap).length,st=CATS.map(c=>[c,catStats(c)]),ties=st.filter(([,x])=>x.tie);
+  const n=Object.keys(votedMap).length,st=CATS.map(c=>[c,catStats(c)]),open=st.filter(([,x])=>x.tie&&!x.tie.chosen),done=st.filter(([,x])=>x.tie&&x.tie.chosen);
   let h=`<div class="rs-top"><div class="rs-donut">${donut(n/STAFF.length,t("kVoted"))}<div><b>${n} / ${STAFF.length}</b><span>${esc(t("rTurnout"))}</span></div></div>`;
   h+=`<div class="rs-part"><b>${esc(t("rPart"))}</b>`+st.map(([c,x])=>{const tot=x.valid+x.abst||1;return `<div class="rs-pr"><span>${esc(cname(c))}</span><div class="rs-stk"><i style="width:${x.valid/tot*100}%"></i><i class="ab" style="width:${x.abst/tot*100}%"></i></div><small>${x.valid} · ${x.abst}</small></div>`}).join("")+`<p class="note"><span class="key"></span>${esc(t("rValid"))} <span class="key ab"></span>${esc(t("rAbst"))}</p></div></div>`;
-  h+=ties.length?`<div class="tiewarn">⚠ ${esc(t("rTiesN")(ties.length))}</div>`:`<div class="tieok">✓ ${esc(t("rNoTies"))}</div>`;
+  h+=open.length?`<div class="tiewarn">⚠ ${esc(t("rTiesN")(open.length))}</div>`:`<div class="tieok">✓ ${esc(t(done.length?"rTiesDone":"rNoTies"))}</div>`;
   h+=`<div class="rs-grid">`+st.map(([c,x])=>{const max=x.pl[0]?.v||1,show=x.pl.slice(0,8);
-    const rows=show.map(p=>{const w=p.place<=c.win,tied=x.tie&&x.tie.ids.includes(p.id);const pct=x.valid?Math.round(p.v/x.valid*100):0;
-      return `<div class="rs-row ${w&&!tied?"w":""} ${tied?"t":""}"><span class="rs-pl">${p.place}</span><div class="rs-nm"><span>${esc(byId[p.id].n)}${tied?` <em>${esc(t("rTie"))}</em>`:""}</span><div class="rs-bar"><i style="width:${p.v/max*100}%"></i></div></div><span class="rs-v"><b>${p.v}</b> <small>${pct}%</small></span></div>`}).join("");
+    const rows=show.map(p=>{const ch=x.tie&&x.tie.chosen,w=ch?(p.place<x.tie.place||ch.includes(p.id)):p.place<=c.win,tied=x.tie&&!ch&&x.tie.ids.includes(p.id);const pct=x.valid?Math.round(p.v/x.valid*100):0;
+      return `<div class="rs-row ${w&&!tied?"w":""} ${tied?"t":""}"><span class="rs-pl">${p.place}</span><div class="rs-nm"><span>${esc(byId[p.id].n)}${tied?` <em>${esc(t("rTie"))}</em>`:""}${ch&&ch.includes(p.id)?` <em class="dec">${esc(t("rDecided"))}</em>`:""}</span><div class="rs-bar"><i style="width:${p.v/max*100}%"></i></div></div><span class="rs-v"><b>${p.v}</b> <small>${pct}%</small></span></div>`}).join("");
     const more=x.pl.length>8?`<p class="note">+${x.pl.length-8} ${esc(t("rMore"))}</p>`:"";
-    const tie=x.tie?`<div class="tiebox">${esc(t("rTieMsg")(x.tie.place,x.tie.v,x.tie.ids.map(i=>byId[i].n),x.tie.seats))}</div>`:"";
+    const tie=x.tie?tieBox(c,x.tie):"";
     return `<div class="rs-card"><h3>${esc(cname(c))}</h3><p class="note">${esc(t("winners")(c.win))} · ${x.valid} ${esc(t("rVotesW"))} · ${x.abst} ${esc(t("rAbstW"))}</p>${tie}${rows||`<p class="note">${esc(t("noVotes"))}</p>`}${more}</div>`}).join("")+`</div>`;
   el.innerHTML=h}
-function computeResults(){return CATS.map(c=>({cat:c.id,winners:tally(c.id).filter(p=>p.place<=c.win).map(p=>p.id)}))}
+function computeResults(){return CATS.map(c=>({cat:c.id,winners:winnersOf(c)}))}
 function renderAdmin(){
   const n=Object.keys(votedMap).length;
   $("kVoted").textContent=n;$("kLeft").textContent=STAFF.length-n;$("kPhase").textContent=t(state.phase)||state.phase;
@@ -227,10 +236,18 @@ const ROCK={pt:[
 ]};
 Object.assign(T.pt,{rTitle:"Resultados em gráficos (não projectar)",rTurnout:"colaboradores votaram",rPart:"Participação por categoria",rValid:"votos",rAbst:"abstenções",rVotesW:"votos",rAbstW:"abstenções",rMore:"outros com votos",rTie:"empate",rNoTies:"Sem empates nas posições vencedoras.",
 rTiesN:n=>n==1?"Há 1 categoria com empate numa posição vencedora. Veja abaixo.":`Há ${n} categorias com empate numa posição vencedora. Veja abaixo.`,
-rTieMsg:(pl,v,names,seats)=>`Empate no ${pl}.º lugar: ${names.join(", ")} têm ${v} votos cada, para ${seats} ${seats==1?"lugar":"lugares"}. A comissão deve decidir antes da revelação.`});
+rTieMsg:(pl,v,names,seats)=>`Empate no ${pl}.º lugar: ${names.join(", ")} têm ${v} votos cada, para ${seats} ${seats==1?"lugar":"lugares"}. A comissão deve decidir antes da revelação.`,
+rPick:n=>n==1?"Escolha o vencedor:":`Escolha ${n} vencedores:`,rConfirm:"Confirmar decisão",rChange:"Alterar",rDecided:"decisão da comissão",rTiesDone:"Empates resolvidos pela comissão.",rChosen:(pl,names)=>`Empate no ${pl}.º lugar decidido pela comissão: ${names.join(", ")}.`,rNeedTies:"Decida primeiro os empates em Resultados."});
 Object.assign(T.en,{rTitle:"Results in charts (don't project)",rTurnout:"staff have voted",rPart:"Participation by category",rValid:"votes",rAbst:"abstentions",rVotesW:"votes",rAbstW:"abstentions",rMore:"others with votes",rTie:"tie",rNoTies:"No ties at winning places.",
 rTiesN:n=>n==1?"1 category has a tie at a winning place. See below.":`${n} categories have a tie at a winning place. See below.`,
-rTieMsg:(pl,v,names,seats)=>`Tie for place ${pl}: ${names.join(", ")} have ${v} votes each, for ${seats} ${seats==1?"place":"places"}. The committee must decide before the reveal.`});
+rTieMsg:(pl,v,names,seats)=>`Tie for place ${pl}: ${names.join(", ")} have ${v} votes each, for ${seats} ${seats==1?"place":"places"}. The committee must decide before the reveal.`,
+rPick:n=>n==1?"Pick the winner:":`Pick ${n} winners:`,rConfirm:"Confirm decision",rChange:"Change",rDecided:"committee decision",rTiesDone:"Ties settled by the committee.",rChosen:(pl,names)=>`Tie for place ${pl} settled by the committee: ${names.join(", ")}.`,rNeedTies:"Settle the ties in Results first."});
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("[data-tie],[data-tie-save],[data-tie-edit]");if(!b||!isAdmin)return;
+  if(b.dataset.tieEdit){const cid=b.dataset.tieEdit;tieSel[cid]=[...(ties[cid]||[])];try{await api.setTie(cid,null)}catch(e){admFail()}return}
+  if(b.dataset.tieSave){const cid=b.dataset.tieSave;try{await api.setTie(cid,tieSel[cid]||[]);delete tieSel[cid]}catch(e){admFail()}return}
+  const cid=b.dataset.tie,id=b.dataset.id,x=catStats(CATS.find(c=>c.id==cid));if(!x.tie)return;
+  let sel=tieSel[cid]||[];sel=sel.includes(id)?sel.filter(i=>i!=id):(x.tie.seats==1?[id]:sel.concat(id).slice(-x.tie.seats));tieSel[cid]=sel;renderResults()});
 function rockIdx(){let i;try{i=localStorage.getItem("wwf-rock")}catch(e){}
   if(i==null||isNaN(+i)||+i>=ROCK.en.length){i=Math.floor(Math.random()*ROCK.en.length);try{localStorage.setItem("wwf-rock",i)}catch(e){}}return +i}
 function render(){
@@ -286,6 +303,7 @@ $("admActs").onclick=async e=>{
   const k=e.target.closest("[data-act]")?.dataset.act;if(!k||!api)return;
   if(k=="close"||k=="closed")return setState({phase:"closed"});
   if(k=="open")return setState({phase:"open"});
+  if(k=="reveal"&&openTies().length){const e=$("admErr");e.textContent=t("rNeedTies");e.hidden=false;document.querySelector("details.rs").open=true;return}
   if(k=="reveal")return setState({phase:"revealed",step:0,results:computeResults()});
   if(k=="step"){await setState({step:Math.min(NC,(state.step|0)+1)});confetti();return}
   if(k=="resetArm"){resetArm=true;renderAdmin();$("resetPin").focus();return}
@@ -305,7 +323,7 @@ $("copyRes").onclick=()=>copy(CATS.map(c=>{const pl=tally(c.id);return `${c.en} 
 $("copyCsv").onclick=()=>{const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
   copy([["Voter",...CATS.map(c=>c.en),"Example","Time"].map(q).join(","),...ballots.map(b=>[byId[b.voter]?.n||b.voter,...CATS.map(c=>{const v=b.votes?.[c.id];return v=="x"?"Abstain":byId[v]?.n||""}),b.example,b.at].map(q).join(","))].join("\n"))};
 async function becameAdmin(){isAdmin=true;S.tab="admin";$("pinBox").hidden=true;$("pin").value="";
-  api.onBallots(b=>{ballots=b;render()});secretCode=await api.getCode().catch(()=>null);render();scrollTo(0,0)}
+  api.onBallots(b=>{ballots=b;render()});api.onTies(x=>{ties=x||{};render()});secretCode=await api.getCode().catch(()=>null);render();scrollTo(0,0)}
 $("adminLogin").onclick=async()=>{
   $("adminMsg").textContent="";
   if(isAdmin){await api.signOutAdmin();isAdmin=false;S.tab="vote";ballots=[];render();return}
@@ -330,6 +348,6 @@ applyLang();tick();
   let first=true;
   api.onState(s=>{ok();const prev=state.step|0;state=s||{phase:"open"};const st2=state.step|0;
     tick();render();if(state.phase=="revealed"&&st2>prev&&!first){confetti();$("aw"+(st2-1))?.scrollIntoView({behavior:"smooth",block:"center"})}first=false});
-  if(await api.isAdminAlready()){isAdmin=true;api.onBallots(b=>{ballots=b;render()});secretCode=await api.getCode().catch(()=>null);render()}
+  if(await api.isAdminAlready()){isAdmin=true;api.onBallots(b=>{ballots=b;render()});api.onTies(x=>{ties=x||{};render()});secretCode=await api.getCode().catch(()=>null);render()}
 })();
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
