@@ -116,7 +116,7 @@ function renderWho(){
 }
 function renderCat(){
   const c=CATS[S.ci];steps("st2",S.ci+1);
-  $("catKick").textContent=t("catOf")(S.ci+1,NC);$("catName").textContent=cname(c);$("catAlt").textContent=calt(c);
+  $("catKick").textContent=t("catOf")(S.ci+1,NC);$("catName").innerHTML=icon(c.id,34)+`<span>${esc(cname(c))}</span>`;$("catAlt").textContent=calt(c);
   $("catDesc").textContent=lang=="pt"?c.dpt:c.den;$("catWin").textContent=t("winners")(c.win);
   const q=norm($("qCat").value),v=S.votes[c.id];
   $("gCat").innerHTML=c.ids.filter(id=>!q||norm(byId[id].n).includes(q)).map(id=>card(byId[id],v==id,id==S.voter,id==S.voter?t("self"):"")).join("")
@@ -144,7 +144,7 @@ function renderReveal(){
   $("awards").innerHTML=CATS.map((c,i)=>{
     const r=res.find(x=>x.cat==c.id),shown=i<step;
     const body=shown?(r&&r.winners.length?r.winners.map(w=>{const s=byId[w];return s?`<div class="wn"><span class="av">${esc(ini(s.n))}</span><div><b>${esc(s.n)}</b><small>${esc(s.p)}</small></div></div>`:""}).join(""):`<p class="soon">–</p>`):`<p class="soon">${esc(t("soon"))}</p>`;
-    return `<article class="aw ${shown&&i==step-1?"now":""}" id="aw${i}"><div class="note">${esc(calt(c))}</div><h3>${esc(cname(c))}</h3>${body}</article>`;
+    return `<article class="aw ${shown&&i==step-1?"now":""}" id="aw${i}"><div class="note">${esc(calt(c))}</div><h3 class="ich">${icon(c.id,22)}<span>${esc(cname(c))}</span></h3>${body}</article>`;
   }).join("");
 }
 function confetti(){
@@ -179,7 +179,7 @@ function renderResults(){
       return `<div class="rs-row ${w&&!tied?"w":""} ${tied?"t":""}"><span class="rs-pl">${p.place}</span><div class="rs-nm"><span>${esc(byId[p.id].n)}${tied?` <em>${esc(t("rTie"))}</em>`:""}${ch&&ch.includes(p.id)?` <em class="dec">${esc(t("rDecided"))}</em>`:""}</span><div class="rs-bar"><i style="width:${p.v/max*100}%"></i></div></div><span class="rs-v"><b>${p.v}</b> <small>${pct}%</small></span></div>`}).join("");
     const more=x.pl.length>8?`<p class="note">+${x.pl.length-8} ${esc(t("rMore"))}</p>`:"";
     const tie=x.tie?tieBox(c,x.tie):"";
-    return `<div class="rs-card"><h3>${esc(cname(c))}</h3><p class="note">${esc(t("winners")(c.win))} · ${x.valid} ${esc(t("rVotesW"))} · ${x.abst} ${esc(t("rAbstW"))}</p>${tie}${rows||`<p class="note">${esc(t("noVotes"))}</p>`}${more}</div>`}).join("")+`</div>`;
+    return `<div class="rs-card"><h3 class="ich">${icon(c.id,20)}<span>${esc(cname(c))}</span></h3><p class="note">${esc(t("winners")(c.win))} · ${x.valid} ${esc(t("rVotesW"))} · ${x.abst} ${esc(t("rAbstW"))}</p>${tie}${rows||`<p class="note">${esc(t("noVotes"))}</p>`}${more}</div>`}).join("")+`</div>`;
   el.innerHTML=h}
 function computeResults(){return CATS.map(c=>({cat:c.id,winners:winnersOf(c)}))}
 function renderAdmin(){
@@ -252,6 +252,16 @@ Object.assign(T.pt,{catsTitle:"Categorias do prémio",catsSee:"Ver as 8 categori
 Object.assign(T.en,{catsTitle:"Award categories",catsSee:"See the 8 categories of this award",catsDone:(n,t)=>`${n} of ${t} categories answered`});
 function rockIdx(){let i;try{i=localStorage.getItem("wwf-rock")}catch(e){}
   if(i==null||isNaN(+i)||+i>=ROCK.en.length){i=Math.floor(Math.random()*ROCK.en.length);try{localStorage.setItem("wwf-rock",i)}catch(e){}}return +i}
+const ICP={
+c1:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',
+c2:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+c3:'<path d="M3 21h18"/><path d="M6 17v-4M10 17V9M14 17v-6M18 17V5"/>',
+c4:'<path d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/>',
+c5:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.6.4 4.5 2.8 4.5 5.8"/>',
+c6:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+c7:'<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z"/>',
+c8:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1Z"/>'};
+const icon=(id,sz=22)=>`<svg class="ic" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[id]||""}</svg>`;
 function renderSide(on){
   const m=document.querySelector("main");m.classList.toggle("has-side",on);$("side").hidden=!on;if(!on)return;
   const first=CATS.findIndex(c=>!S.votes[c.id]),lim=first<0?NC-1:first,inCat=S.view=="cat";
@@ -259,9 +269,9 @@ function renderSide(on){
   const can=i=>!!S.voter&&S.view!="who"&&i<=lim;
   const sub=c=>{const v=S.votes[c.id];return v?(v=="x"?t("abst"):byId[v].n):t("winners")(c.win)};
   const nd=CATS.filter(c=>S.votes[c.id]).length;
-  $("side").innerHTML=`<h3>${esc(t("catsTitle"))}</h3><ol>`+CATS.map((c,i)=>`<li><button class="sc ${st(i)}" data-goto="${i}" ${can(i)?"":"disabled"} ${st(i)=="cur"?'aria-current="step"':""}><i>${st(i)=="done"?"✓":i+1}</i><span><b>${esc(cname(c))}</b><small>${esc(sub(c))}</small></span></button></li>`).join("")+`</ol><p class="note">${esc(t("catsDone")(nd,NC))}</p>`;
+  $("side").innerHTML=`<h3>${esc(t("catsTitle"))}</h3><ol>`+CATS.map((c,i)=>`<li><button class="sc ${st(i)}" data-goto="${i}" ${can(i)?"":"disabled"} ${st(i)=="cur"?'aria-current="step"':""}>${icon(c.id)}<span><b>${esc(cname(c))}</b><small>${esc(sub(c))}</small></span><i>${st(i)=="done"?"✓":i+1}</i></button></li>`).join("")+`</ol><p class="note">${esc(t("catsDone")(nd,NC))}</p>`;
   $("mcats").innerHTML=CATS.map((c,i)=>`<button class="mc ${st(i)}" data-goto="${i}" ${can(i)?"":"disabled"} aria-label="${esc(cname(c))}">${st(i)=="done"?"✓":i+1}</button>`).join("");
-  $("mlist").innerHTML=CATS.map(c=>`<li>${esc(cname(c))} <small>· ${esc(t("winners")(c.win))}</small></li>`).join("");
+  $("mlist").innerHTML=CATS.map(c=>`<li>${icon(c.id,18)}<span>${esc(cname(c))} <small> · ${esc(t("winners")(c.win))}</small></span></li>`).join("");
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(!b||b.disabled)return;S.ci=+b.dataset.goto;S.view="cat";$("qCat").value="";saveDraft();render();scrollTo(0,0)});
 function render(){
