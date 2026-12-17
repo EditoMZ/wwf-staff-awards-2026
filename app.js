@@ -117,7 +117,7 @@ function renderWho(){
 function renderCat(){
   const c=CATS[S.ci];steps("st2",S.ci+1);
   $("catKick").textContent=t("catOf")(S.ci+1,NC);$("catName").innerHTML=icon(c.id,34)+`<span>${esc(cname(c))}</span>`;$("catAlt").textContent=calt(c);
-  $("catDesc").textContent=lang=="pt"?c.dpt:c.den;$("catWin").textContent=t("winners")(c.win);
+  $("catDesc").textContent=lang=="pt"?c.dpt:c.den;
   const q=norm($("qCat").value),v=S.votes[c.id];
   $("gCat").innerHTML=c.ids.filter(id=>!q||norm(byId[id].n).includes(q)).map(id=>card(byId[id],v==id,id==S.voter,id==S.voter?t("self"):"")).join("")
     +`<button class="p abs" data-id="x" aria-pressed="${v=="x"}">${esc(t("abstain"))}</button>`;
@@ -267,11 +267,11 @@ function renderSide(on){
   const first=CATS.findIndex(c=>!S.votes[c.id]),lim=first<0?NC-1:first,inCat=S.view=="cat";
   const st=i=>{const c=CATS[i];return inCat&&i==S.ci?"cur":S.votes[c.id]?"done":""};
   const can=i=>!!S.voter&&S.view!="who"&&i<=lim;
-  const sub=c=>{const v=S.votes[c.id];return v?(v=="x"?t("abst"):byId[v].n):t("winners")(c.win)};
+  const sub=c=>{const v=S.votes[c.id];return v?(v=="x"?t("abst"):byId[v].n):""};
   const nd=CATS.filter(c=>S.votes[c.id]).length;
-  $("side").innerHTML=`<h3>${esc(t("catsTitle"))}</h3><ol>`+CATS.map((c,i)=>`<li><button class="sc ${st(i)}" data-goto="${i}" ${can(i)?"":"disabled"} ${st(i)=="cur"?'aria-current="step"':""}>${icon(c.id)}<span><b>${esc(cname(c))}</b><small>${esc(sub(c))}</small></span><i>${st(i)=="done"?"✓":i+1}</i></button></li>`).join("")+`</ol><p class="note">${esc(t("catsDone")(nd,NC))}</p>`;
+  $("side").innerHTML=`<h3>${esc(t("catsTitle"))}</h3><ol>`+CATS.map((c,i)=>`<li><button class="sc ${st(i)}" data-goto="${i}" ${can(i)?"":"disabled"} ${st(i)=="cur"?'aria-current="step"':""}>${icon(c.id)}<span><b>${esc(cname(c))}</b>${sub(c)?`<small>${esc(sub(c))}</small>`:""}</span><i>${st(i)=="done"?"✓":i+1}</i></button></li>`).join("")+`</ol><p class="note">${esc(t("catsDone")(nd,NC))}</p>`;
   $("mcats").innerHTML=CATS.map((c,i)=>`<button class="mc ${st(i)}" data-goto="${i}" ${can(i)?"":"disabled"} aria-label="${esc(cname(c))}">${st(i)=="done"?"✓":i+1}</button>`).join("");
-  $("mlist").innerHTML=CATS.map(c=>`<li>${icon(c.id,18)}<span>${esc(cname(c))} <small> · ${esc(t("winners")(c.win))}</small></span></li>`).join("");
+  $("mlist").innerHTML=CATS.map(c=>`<li>${icon(c.id,18)}<span>${esc(cname(c))} </span></li>`).join("");
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(!b||b.disabled)return;S.ci=+b.dataset.goto;S.view="cat";$("qCat").value="";saveDraft();render();scrollTo(0,0)});
 function render(){
