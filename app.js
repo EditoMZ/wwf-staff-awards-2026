@@ -1,0 +1,249 @@
+import { STAFF, CATS } from "./data.js";
+const byId=Object.fromEntries(STAFF.map(s=>[s.id,s]));
+const NC=CATS.length;
+async function makeApi(){
+  if(new URLSearchParams(location.search).has("mock")){const m=await import("./api-mock.js");return m.makeMockApi()}
+  const [{firebaseConfig},{makeFirebaseApi}]=await Promise.all([import("./config.js"),import("./api-firebase.js")]);
+  if(new URLSearchParams(location.search).has("emu")&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return makeFirebaseApi({apiKey:"demo",projectId:"demo-wwf",emulator:true});
+  return makeFirebaseApi(firebaseConfig);
+}
+const T={pt:{tag:"WWF Moçambique · Votação para o reconhecimento dos colaboradores",admin:"Comissão",
+intro1:"Convidamos todos os colaboradores a reconhecer colegas que se destacaram ao longo de 2026 pela qualidade do trabalho, dedicação, colaboração e compromisso com a missão e os valores do WWF Moçambique.",
+r1:"Seleccione apenas um colega por categoria. Pode votar em qualquer departamento ou escritório.",r2:"Não vote em si próprio.",r3:"Se não tiver informação suficiente, escolha a opção de abstenção.",r4:"Considere contributos concretos ao longo do ano, sem privilegiar amizades, afinidades pessoais, posição hierárquica ou proximidade geográfica.",
+conf:"A votação é confidencial, não anónima: a identidade do votante será utilizada apenas pela comissão autorizada para validar as respostas, incluindo a regra de não auto-votação. Os resultados individuais não serão divulgados. Cada pessoa envia apenas uma resposta.",
+whoTitle:"Quem é você?",whoSub:"Escolha o seu nome para começar.",search:"Procurar nome",start:"Começar a votar",next:"Continuar",back:"Voltar",
+catOf:(i,n)=>`Categoria ${i} de ${n}`,winners:n=>n==1?"1 vencedor nesta categoria":n+" vencedores nesta categoria",abstain:"Não tenho informação suficiente para votar nesta categoria",
+exTitle:"Gostaria de destacar algum exemplo concreto?",exSub:"Opcional. Indique a categoria, o nome do colega e o exemplo do contributo. Evite informação pessoal ou confidencial desnecessária.",
+revTitle:"Rever e enviar",votingAs:"A votar como ",notYou:"Não é você? Recomeçar.",edit:"Alterar",abst:"Abstenção",example:"Exemplo",none:"Nenhum",submit:"Enviar votos",
+thanks:"Obrigado pelo seu voto!",thanksSub:"Obrigado por contribuir para uma cultura de reconhecimento, respeito e colaboração no WWF Moçambique. Feliz Natal!",
+closedTitle:"A votação está encerrada",closedSub:"Fique atento: os vencedores serão revelados em breve.",
+revealTitle:"Os vencedores de 2026",revealSub:"Os prémios são revelados um a um durante a celebração.",soon:"A revelar em breve…",
+admTitle:"Painel da comissão",admSub:"Visível só para quem pode editar esta página. Durante a revelação, projecte o separador de votação, não este painel.",
+kVoted:"votaram",kLeft:"por votar",kPhase:"estado",open:"Aberta",closed:"Encerrada",revealed:"Revelação",
+close:"Encerrar votação",reopen:"Reabrir votação",startReveal:"Começar revelação",revealNext:"Revelar: ",allShown:"Todos os prémios revelados",backToClosed:"Esconder resultados",
+reset:"Apagar todos os votos",resetSure:"Confirmar: apagar tudo",cancel:"Cancelar",
+copyRes:"Copiar resultados",copyCsv:"Copiar boletins (CSV)",copied:"Copiado.",copyFail:"Não foi possível copiar.",
+showBoard:"Classificação ao vivo (não projectar)",exList:"Exemplos enviados",notYet:"Quem ainda não votou",noVotes:"Ainda não há votos.",
+votes:v=>v==1?"1 voto":v+" votos",voted:"já votou",self:"você",
+errTaken:"Este nome já votou. Se não foi você, fale com a comissão.",errAcct:"Esta conta já votou. Cada pessoa vota uma vez, no seu próprio telemóvel.",errGen:"Não foi possível enviar. Tente de novo.",
+offline:"A ligar ao servidor de votos…",noDb:"A votação partilhada não está disponível nesta vista. Abra a página no claude.ai com sessão iniciada.",readOnly:"Pode ver a página, mas não tem permissão para votar. Peça acesso à comissão."},
+en:{tag:"WWF Mozambique · Staff recognition vote",admin:"Committee",
+intro1:"We invite all staff to recognise colleagues who stood out during 2026 for the quality of their work, dedication, collaboration and commitment to the mission and values of WWF Mozambique.",
+r1:"Choose only one colleague per category. You can vote for anyone, in any department or office.",r2:"Don't vote for yourself.",r3:"If you don't have enough information, choose the abstain option.",r4:"Think about concrete contributions during the year, not friendships, personal ties, seniority or who sits near you.",
+conf:"Voting is confidential, not anonymous: your identity is used only by the authorised committee to validate answers, including the no-self-vote rule. Individual results will not be shared. Everyone sends one response only.",
+whoTitle:"Who are you?",whoSub:"Pick your own name to start.",search:"Search name",start:"Start voting",next:"Continue",back:"Back",
+catOf:(i,n)=>`Category ${i} of ${n}`,winners:n=>n==1?"1 winner in this category":n+" winners in this category",abstain:"I don't have enough information to vote in this category",
+exTitle:"Would you like to highlight a concrete example?",exSub:"Optional. Give the category, the colleague's name and the example of their contribution. Avoid unnecessary personal or confidential information.",
+revTitle:"Review and send",votingAs:"Voting as ",notYou:"Not you? Start over.",edit:"Change",abst:"Abstain",example:"Example",none:"None",submit:"Send my votes",
+thanks:"Thank you for voting!",thanksSub:"Thank you for helping build a culture of recognition, respect and collaboration at WWF Mozambique. Merry Christmas!",
+closedTitle:"Voting is closed",closedSub:"Stay tuned: the winners will be revealed soon.",
+revealTitle:"The 2026 winners",revealSub:"Awards are revealed one at a time during the celebration.",soon:"Coming up soon…",
+admTitle:"Committee panel",admSub:"Only visible to people who can edit this page. During the reveal, project the voting tab, not this panel.",
+kVoted:"voted",kLeft:"still to vote",kPhase:"status",open:"Open",closed:"Closed",revealed:"Reveal",
+close:"Close voting",reopen:"Reopen voting",startReveal:"Start the reveal",revealNext:"Reveal: ",allShown:"All awards revealed",backToClosed:"Hide results",
+reset:"Delete all votes",resetSure:"Confirm: delete everything",cancel:"Cancel",
+copyRes:"Copy results",copyCsv:"Copy ballots (CSV)",copied:"Copied.",copyFail:"Couldn't copy.",
+showBoard:"Live ranking (don't project)",exList:"Examples sent",notYet:"Who hasn't voted yet",noVotes:"No votes yet.",
+votes:v=>v==1?"1 vote":v+" votes",voted:"voted",self:"you",
+errTaken:"This name has already voted. If it wasn't you, talk to the committee.",errAcct:"This account has already voted. Everyone votes once, on their own phone.",errGen:"Couldn't send your votes. Please try again.",
+offline:"Connecting to the vote server…",noDb:"Shared voting isn't available in this view. Open the page on claude.ai while signed in.",readOnly:"You can see this page but can't vote. Ask the committee for access."}};
+let lang="pt";try{lang=localStorage.getItem("wwf-lang")||"pt"}catch(e){}
+const t=k=>T[lang][k];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const ini=n=>{const w=n.split(" ");return (w[0][0]+(w.length>1?w[w.length-1][0]:"")).toUpperCase()};
+const hue=id=>{let h=7;for(const c of id)h=(h*53+c.charCodeAt(0)*17)%360;return h};
+const avS=id=>`style="background:hsl(${hue(id)} 42% 34%)"`;
+const cname=c=>lang=="pt"?c.pt:c.en, calt=c=>lang=="pt"?c.en:c.pt;
+
+Object.assign(T.pt,{codeLabel:"Código do evento",codeHint:"O código é anunciado na sala durante a celebração.",errCode:"O código do evento não está correcto.",
+codeAdm:"Código do evento (opcional)",codeAdmHint:"Se definir um código, só quem o souber pode votar. Anuncie-o na sala.",save:"Guardar código",noCode:"Sem código",codeIsSet:"Código activo: ",codeNone:"Nenhum código: qualquer pessoa com o link pode votar.",
+adminLogin:"Acesso da comissão",adminNo:"Esta conta Google não faz parte da comissão.",adminOut:"Sair da comissão",
+errAcct:"Este telemóvel já enviou um voto. Cada pessoa vota uma vez, no seu próprio telemóvel.",
+noDb:"Não foi possível ligar ao servidor de votos. Verifique a internet e recarregue a página.",needConfig:"A aplicação ainda não está ligada à base de dados (falta o ficheiro config.js)."});
+Object.assign(T.en,{codeLabel:"Event code",codeHint:"The code is announced in the room during the celebration.",errCode:"The event code isn't right.",
+codeAdm:"Event code (optional)",codeAdmHint:"If you set a code, only people who know it can vote. Announce it in the room.",save:"Save code",noCode:"No code",codeIsSet:"Active code: ",codeNone:"No code: anyone with the link can vote.",
+adminLogin:"Committee access",adminNo:"This Google account isn't on the committee.",adminOut:"Leave committee mode",
+errAcct:"This phone has already sent a vote. Everyone votes once, on their own phone.",
+noDb:"Couldn't reach the vote server. Check the internet connection and reload the page.",needConfig:"The app isn't connected to its database yet (config.js is missing)."});
+
+let S={tab:"vote",view:"who",ci:0,voter:null,votes:{},example:"",done:false,back:false};
+let api=null,isAdmin=false,secretCode=null;
+let votedMap={},state={phase:"open"},ballots=[],resetArm=false;
+try{const d=JSON.parse(sessionStorage.getItem("wwf-draft")||"null");if(d)S={...S,...d,tab:"vote"}}catch(e){}
+const saveDraft=()=>{try{sessionStorage.setItem("wwf-draft",JSON.stringify(S))}catch(e){}};
+
+function steps(el,k){$(el).innerHTML=Array.from({length:NC+3},(_,i)=>`<span class="${i<=k?"on":""}"></span>`).join("")}
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);if(typeof v=="string")e.textContent=v});
+  document.querySelectorAll("[data-tp]").forEach(e=>e.placeholder=t(e.dataset.tp));
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang==lang));
+  render();
+}
+function card(s,pressed,disabled,extra){
+  return `<button class="p" data-id="${s.id}" aria-pressed="${pressed}" ${disabled?"disabled":""}><span class="av" ${avS(s.id)}>${esc(ini(s.n))}</span><span><b>${esc(s.n)}</b><small>${esc(extra||s.p)}</small></span></button>`;
+}
+function renderWho(){
+  steps("st1",0);
+  const q=norm($("qWho").value);
+  $("gWho").innerHTML=STAFF.filter(s=>!q||norm(s.n).includes(q)).map(s=>{const v=!!votedMap[s.id];return card(s,S.voter==s.id,v,v?"✓ "+t("voted"):s.p)}).join("");
+  $("selWho").textContent=S.voter?byId[S.voter].n:"";
+  $("nextWho").disabled=!S.voter||!!votedMap[S.voter];
+}
+function renderCat(){
+  const c=CATS[S.ci];steps("st2",S.ci+1);
+  $("catKick").textContent=t("catOf")(S.ci+1,NC);$("catName").textContent=cname(c);$("catAlt").textContent=calt(c);
+  $("catDesc").textContent=lang=="pt"?c.dpt:c.den;$("catWin").textContent=t("winners")(c.win);
+  const q=norm($("qCat").value),v=S.votes[c.id];
+  $("gCat").innerHTML=c.ids.filter(id=>!q||norm(byId[id].n).includes(q)).map(id=>card(byId[id],v==id,id==S.voter,id==S.voter?t("self"):"")).join("")
+    +`<button class="p abs" data-id="x" aria-pressed="${v=="x"}">${esc(t("abstain"))}</button>`;
+  $("selCat").textContent=v?(v=="x"?t("abst"):byId[v].n):"";
+  $("nextCat").disabled=!v;
+}
+function renderReview(){
+  steps("st4",NC+2);
+  $("votingAs").textContent=t("votingAs")+byId[S.voter].n+". ";
+  const a=document.createElement("a");a.href="#";a.textContent=t("notYou");a.style.color="inherit";
+  a.onclick=e=>{e.preventDefault();S={...S,view:"who",ci:0,voter:null,votes:{},example:"",back:false};$("example").value="";saveDraft();render()};$("votingAs").append(a);
+  const ex=S.example.trim();
+  $("revList").innerHTML=CATS.map((c,i)=>{const v=S.votes[c.id];return `<div class="rv"><div><span>${esc(cname(c))}</span><br><b>${esc(v=="x"?t("abst"):byId[v]?.n||"–")}</b></div><a href="#" data-ci="${i}">${esc(t("edit"))}</a></div>`}).join("")
+   +`<div class="rv"><div><span>${esc(t("example"))}</span><br><b>${esc(ex?ex.slice(0,90)+(ex.length>90?"…":""):t("none"))}</b></div><a href="#" data-ci="ex">${esc(t("edit"))}</a></div>`;
+  $("codeWrap").hidden=!state.codeRequired;
+}
+function tally(cid){
+  const c={};ballots.forEach(b=>{const v=b.votes?.[cid];if(v&&v!="x"&&byId[v]&&v!=b.voter)c[v]=(c[v]||0)+1});
+  const arr=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+  return arr.map(([id,v])=>({id,v,place:1+arr.filter(x=>x[1]>v).length}));
+}
+function renderReveal(){
+  const res=state.results||[],step=state.step|0;
+  $("awards").innerHTML=CATS.map((c,i)=>{
+    const r=res.find(x=>x.cat==c.id),shown=i<step;
+    const body=shown?(r&&r.winners.length?r.winners.map(w=>{const s=byId[w];return s?`<div class="wn"><span class="av">${esc(ini(s.n))}</span><div><b>${esc(s.n)}</b><small>${esc(s.p)}</small></div></div>`:""}).join(""):`<p class="soon">–</p>`):`<p class="soon">${esc(t("soon"))}</p>`;
+    return `<article class="aw ${shown&&i==step-1?"now":""}" id="aw${i}"><div class="note">${esc(calt(c))}</div><h3>${esc(cname(c))}</h3>${body}</article>`;
+  }).join("");
+}
+function confetti(){
+  const c=$("conf");const cols=["#f2b632","#c8102e","#fff","#2f97a3"];
+  c.innerHTML=Array.from({length:70},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%4]};animation-delay:${Math.random()*1.2}s"></i>`).join("");
+  setTimeout(()=>c.innerHTML="",5000);
+}
+function computeResults(){return CATS.map(c=>({cat:c.id,winners:tally(c.id).filter(p=>p.place<=c.win).map(p=>p.id)}))}
+function renderAdmin(){
+  const n=Object.keys(votedMap).length;
+  $("kVoted").textContent=n;$("kLeft").textContent=STAFF.length-n;$("kPhase").textContent=t(state.phase)||state.phase;
+  $("pBar").style.width=(n/STAFF.length*100)+"%";
+  $("board").innerHTML=ballots.length?CATS.map(c=>{const pl=tally(c.id).slice(0,6),max=pl[0]?.v||1;
+    return `<h3>${esc(cname(c))} · ${esc(t("winners")(c.win))}</h3>`+(pl.map(p=>`<div class="row ${p.place<=c.win?"w":""}"><b>${p.place}</b><div><div>${esc(byId[p.id].n)}</div><div class="b" style="width:${p.v/max*100}%"></div></div><span>${esc(t("votes")(p.v))}</span></div>`).join("")||`<p class="note">${esc(t("noVotes"))}</p>`)}).join(""):`<p class="note">${esc(t("noVotes"))}</p>`;
+  const exs=ballots.filter(b=>b.example);
+  $("exs").innerHTML=exs.length?exs.map(b=>`<div class="ex">${esc(b.example)}</div>`).join(""):`<p class="note">${esc(t("none"))}</p>`;
+  $("pending").innerHTML=STAFF.filter(s=>!votedMap[s.id]).map(s=>`<span>${esc(s.n)}</span>`).join("");
+  $("codeNow").textContent=state.codeRequired&&secretCode?t("codeIsSet")+secretCode:t("codeNone");
+  const a=[],ph=state.phase,step=state.step|0;
+  if(ph=="open")a.push(["close",t("close"),""]);
+  if(ph=="closed"){a.push(["reveal",t("startReveal"),"gold"]);a.push(["open",t("reopen"),"ghost"])}
+  if(ph=="revealed"){
+    if(step<NC)a.push(["step",t("revealNext")+cname(CATS[step]),"gold"]);else a.push(["noop",t("allShown"),"ghost"]);
+    a.push(["closed",t("backToClosed"),"ghost"]);
+  }
+  if(resetArm){a.push(["resetGo",t("resetSure"),"danger"]);a.push(["resetNo",t("cancel"),"ghost"])}
+  else a.push(["resetArm",t("reset"),"ghost"]);
+  $("admActs").innerHTML=a.map(([k,l,c])=>`<button class="btn ${c}" data-act="${k}" ${k=="noop"?"disabled":""}>${esc(l)}</button>`).join("");
+}
+const VIEWS=["vWho","vCat","vEx","vReview","vDone","vClosed","vReveal","vAdmin"];
+function show(id){VIEWS.forEach(v=>$(v).hidden=v!=id)}
+function render(){
+  $("adminTab").hidden=!isAdmin;$("adminTab").setAttribute("aria-pressed",S.tab=="admin");
+  $("adminLogin").textContent=isAdmin?t("adminOut"):t("adminLogin");
+  if(S.tab=="admin"&&isAdmin){show("vAdmin");renderAdmin();return}
+  if(state.phase=="revealed"){show("vReveal");renderReveal();return}
+  if(S.done){show("vDone");return}
+  if(state.phase=="closed"){show("vClosed");return}
+  if(S.view=="cat"){show("vCat");renderCat()}
+  else if(S.view=="ex"){show("vEx");steps("st3",NC+1)}
+  else if(S.view=="review"){show("vReview");renderReview()}
+  else{show("vWho");renderWho()}
+}
+const go=(v,ci)=>{S.view=v;if(ci!=null)S.ci=ci;$("qCat").value="";$("err").hidden=true;saveDraft();render();scrollTo(0,0)};
+
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;try{localStorage.setItem("wwf-lang",lang)}catch(e){}applyLang()});
+$("adminTab").onclick=()=>{S.tab=S.tab=="admin"?"vote":"admin";render();scrollTo(0,0)};
+$("qWho").oninput=renderWho;$("qCat").oninput=renderCat;
+$("gWho").onclick=e=>{const b=e.target.closest(".p");if(!b||b.disabled)return;S.voter=b.dataset.id;for(const k in S.votes)if(S.votes[k]==S.voter)delete S.votes[k];saveDraft();renderWho()};
+$("gCat").onclick=e=>{const b=e.target.closest(".p");if(!b||b.disabled)return;S.votes[CATS[S.ci].id]=b.dataset.id;saveDraft();renderCat()};
+$("nextWho").onclick=()=>go("cat",0);
+$("backCat").onclick=()=>{if(S.back){S.back=false;return go("review")}S.ci>0?go("cat",S.ci-1):go("who")};
+$("nextCat").onclick=()=>{if(S.back){S.back=false;return go("review")}S.ci<NC-1?go("cat",S.ci+1):go("ex")};
+$("backEx").onclick=()=>{if(S.back){S.back=false;return go("review")}go("cat",NC-1)};
+$("nextEx").onclick=()=>{S.back=false;go("review")};
+$("example").oninput=e=>{S.example=e.target.value;saveDraft()};
+$("backRev").onclick=()=>go("ex");
+$("revList").onclick=e=>{const a=e.target.closest("[data-ci]");if(!a)return;e.preventDefault();S.back=true;a.dataset.ci=="ex"?go("ex"):go("cat",+a.dataset.ci)};
+function fail(m){$("err").textContent=m;$("err").hidden=false}
+$("submit").onclick=async()=>{
+  if(!api){fail(t("noDb"));return}
+  const btn=$("submit");btn.disabled=true;$("err").hidden=true;
+  try{
+    if(await api.myBallotExists()){fail(t("errAcct"));return}
+    const votes={};CATS.forEach(c=>{const v=S.votes[c.id];votes[c.id]=v&&v!=S.voter?v:"x"});
+    await api.submit(S.voter,{voter:S.voter,votes,example:(S.example||"").trim().slice(0,800),code:state.codeRequired?$("code").value.trim():""});
+    try{localStorage.setItem("wwf-voted",S.voter);sessionStorage.removeItem("wwf-draft")}catch(e){}
+    S.done=true;confetti();render();scrollTo(0,0);
+  }catch(e){
+    if(e?.code=="permission-denied"){
+      if(await api.nameTaken(S.voter).catch(()=>false))fail(t("errTaken"));
+      else if(await api.myBallotExists().catch(()=>false))fail(t("errAcct"));
+      else if(state.codeRequired)fail(t("errCode"));
+      else fail(t("closedTitle"));
+    }else fail(t("errGen"));
+  }finally{btn.disabled=false}
+};
+function admFail(){$("admErr").textContent=t("errGen");$("admErr").hidden=false}
+async function setState(p){try{$("admErr").hidden=true;await api.setState(p)}catch(e){admFail()}}
+$("admActs").onclick=async e=>{
+  const k=e.target.closest("[data-act]")?.dataset.act;if(!k||!api)return;
+  if(k=="close"||k=="closed")return setState({phase:"closed"});
+  if(k=="open")return setState({phase:"open"});
+  if(k=="reveal")return setState({phase:"revealed",step:0,results:computeResults()});
+  if(k=="step"){await setState({step:Math.min(NC,(state.step|0)+1)});confetti();return}
+  if(k=="resetArm"){resetArm=true;return renderAdmin()}
+  if(k=="resetNo"){resetArm=false;return renderAdmin()}
+  if(k=="resetGo"){resetArm=false;try{await api.resetAll()}catch(err){admFail()}}
+};
+$("saveCode").onclick=async()=>{const c=$("newCode").value.trim();if(!c)return;try{await api.setCode(c);secretCode=c;$("newCode").value="";renderAdmin()}catch(e){admFail()}};
+$("clearCode").onclick=async()=>{try{await api.setCode(null);secretCode=null;renderAdmin()}catch(e){admFail()}};
+async function copy(text){try{await navigator.clipboard.writeText(text);$("copyMsg").textContent=t("copied")}catch(e){$("copyMsg").textContent=t("copyFail")}}
+$("copyRes").onclick=()=>copy(CATS.map(c=>{const pl=tally(c.id);return `${c.en} / ${c.pt} (${c.win})\n`+(pl.map(p=>`${p.place}. ${byId[p.id].n} - ${p.v}`).join("\n")||"-")}).join("\n\n"));
+$("copyCsv").onclick=()=>{const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  copy([["Voter",...CATS.map(c=>c.en),"Example","Time"].map(q).join(","),...ballots.map(b=>[byId[b.voter]?.n||b.voter,...CATS.map(c=>{const v=b.votes?.[c.id];return v=="x"?"Abstain":byId[v]?.n||""}),b.example,b.at].map(q).join(","))].join("\n"))};
+$("adminLogin").onclick=async()=>{
+  $("adminMsg").textContent="";
+  if(isAdmin){await api.signOutAdmin();isAdmin=false;S.tab="vote";ballots=[];render();return}
+  try{
+    const ok=await api.signInAdmin();
+    if(!ok){$("adminMsg").textContent=t("adminNo");return}
+    isAdmin=true;S.tab="admin";
+    api.onBallots(b=>{ballots=b;render()});
+    secretCode=await api.getCode().catch(()=>null);
+    render();scrollTo(0,0);
+  }catch(e){$("adminMsg").textContent=t("adminNo")}
+};
+
+$("example").value=S.example||"";
+applyLang();
+(async()=>{
+  const st=$("status");st.textContent=t("offline");
+  try{api=await makeApi()}catch(e){st.textContent=e?.message=="config"?t("needConfig"):t("noDb");return}
+  let loaded=false;setTimeout(()=>{if(!loaded)st.textContent=t("noDb")},12000);
+  const ok=()=>{loaded=true;st.textContent=""};
+  api.onVoted(m=>{ok();votedMap=m;
+    try{const me=localStorage.getItem("wwf-voted");if(me&&votedMap[me])S.done=true;if(me&&!votedMap[me]){localStorage.removeItem("wwf-voted");S.done=false}}catch(e){}
+    render()});
+  let first=true;
+  api.onState(s=>{ok();const prev=state.step|0;state=s||{phase:"open"};const st2=state.step|0;
+    render();if(state.phase=="revealed"&&st2>prev&&!first){confetti();$("aw"+(st2-1))?.scrollIntoView({behavior:"smooth",block:"center"})}first=false});
+  if(await api.isAdminAlready()){isAdmin=true;api.onBallots(b=>{ballots=b;render()});secretCode=await api.getCode().catch(()=>null);render()}
+})();
+if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});

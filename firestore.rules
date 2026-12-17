@@ -1,0 +1,53 @@
+rules_version = '2';
+// WWF Moçambique Staff Recognition Awards 2026
+// Antes de publicar: substitua o e-mail abaixo pelos e-mails Google da comissão.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['comissao@exemplo.org'];
+    }
+    function votingOpen() {
+      return !exists(/databases/$(database)/documents/config/state) || get(/databases/$(database)/documents/config/state).data.phase == 'open';
+    }
+    function codeOk(code) {
+      return !exists(/databases/$(database)/documents/config/secret) || get(/databases/$(database)/documents/config/secret).data.code == code;
+    }
+
+    // Estado público da votação (aberta, encerrada, revelação, vencedores revelados).
+    match /config/state {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Código do evento: só a comissão o lê.
+    match /config/secret {
+      allow read, write: if isAdmin();
+    }
+    // Um boletim por telemóvel; só a comissão lê todos.
+    match /ballots/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && votingOpen()
+        && request.resource.data.keys().hasOnly(['voter', 'votes', 'example', 'code', 'at'])
+        && request.resource.data.voter is string
+        && request.resource.data.votes is map
+        && request.resource.data.example is string
+        && request.resource.data.example.size() <= 800
+        && request.resource.data.at == request.time
+        && codeOk(request.resource.data.code)
+        && !exists(/databases/$(database)/documents/voted/$(request.resource.data.voter))
+        && existsAfter(/databases/$(database)/documents/voted/$(request.resource.data.voter));
+      allow delete: if isAdmin();
+    }
+    // Marca que um nome já votou (público, sem o conteúdo do voto).
+    match /voted/{staffId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['at'])
+        && getAfter(/databases/$(database)/documents/ballots/$(request.auth.uid)).data.voter == staffId;
+      allow delete: if isAdmin();
+    }
+  }
+}
